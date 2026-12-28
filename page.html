@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" data-world="pit">
+<head>
+<meta charset="utf-8">
+<title>Unreal Estate</title>
+<meta name="claude:search" content="Unreal Estate is a cozy building toy: paint a small modular town in hell, a neon megacity, a living alien planet or a surreal dimension. Pieces join up by themselves into walls, roofs, bridges and courtyards. A 3D diorama in the browser, like Townscaper or Tiny Glade gone wrong. No goals and no way to lose.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A cozy building toy for places nobody should live. Paint a town in hell, a megacity, an alien planet or a dimension that got houses wrong.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Alegreya+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--card:#1d1418f0;--ink:#fbeee2;--soft:#cdb3a8;--line:#ffffff24;--hot:#ff8a3c;--on:#2a120a;color-scheme:dark}
+:root[data-world=sprawl]{--card:#14172af0;--ink:#eef2ff;--soft:#a9b3d6;--hot:#48e4ff;--on:#04222b}
+:root[data-world=xenobloom]{--card:#2a1838f0;--ink:#fff1f6;--soft:#d2b4d8;--hot:#ffd96a;--on:#33200a}
+:root[data-world=wrong-side]{--card:#282046f0;--ink:#fff6ea;--soft:#c4b8e2;--hot:#ff9db4;--on:#3a0f22}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#120b10;color:var(--ink);font:500 16px/1.35 "Alegreya Sans","Segoe UI",system-ui,sans-serif}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;outline:0}
+button,select,textarea,input{font:inherit;color:inherit}
+button,select{background:none;border:0;cursor:pointer;border-radius:10px}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.card{background:var(--card);border-radius:16px;box-shadow:0 8px 28px #0007}
+header{position:fixed;left:18px;top:14px;pointer-events:none;text-shadow:0 2px 14px #000b}
+h1{font:700 44px/.9 "Grenze Gotisch","Alegreya Sans",serif;margin:0}
+#line{margin:6px 0 0;font-size:16px;color:var(--ink)}
+#worlds{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px}
+#worlds button{padding:0 14px;min-height:40px;font-weight:700;white-space:nowrap;color:var(--soft)}
+#worlds button[aria-pressed=true]{background:var(--hot);color:var(--on)}
+#acts{position:fixed;right:14px;top:14px;display:flex;gap:2px;padding:4px;align-items:center}
+#acts button{width:42px;height:40px;display:grid;place-items:center}
+#acts #oddbtn{width:auto;padding:0 10px;display:flex;gap:6px;align-items:center;font-weight:700;font-variant-numeric:tabular-nums}
+button:hover:not([aria-pressed=true]):not(:disabled){background:#ffffff1c}
+button:disabled{opacity:.35;cursor:default}
+#dock{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:14px;align-items:center;padding:8px 12px;max-width:calc(100vw - 20px)}
+#tools{display:flex;gap:2px}
+#tools button{width:64px;height:56px;display:grid;place-items:center;align-content:center;gap:2px;font-size:14px;font-weight:700;line-height:1}
+#tools button[aria-pressed=true]{background:var(--hot);color:var(--on)}
+#paintbox{display:flex;gap:10px;align-items:center;border-left:1px solid var(--line);padding-left:14px;transition:opacity .2s}
+#paintbox.off{opacity:.45}
+#swatches{display:flex;gap:3px}
+#swatches button{width:38px;height:46px;padding:4px;display:grid;place-items:center}
+#swatches i{display:block;width:28px;height:34px;background:linear-gradient(var(--g),var(--g)) 50% 82%/8px 10px no-repeat,var(--w);clip-path:polygon(50% 0,100% 38%,100% 100%,0 100%,0 38%);position:relative}
+#swatches i::before{content:"";position:absolute;inset:0;background:var(--r);clip-path:polygon(50% 0,100% 38%,0 38%)}
+#swatches button[aria-pressed=true]{background:#ffffff30;box-shadow:inset 0 0 0 2px var(--hot)}
+#kits{height:44px;padding:0 8px;background:#ffffff14;font-weight:700}#kits option{background:#221a26;color:#fff}
+#sky{display:flex;align-items:center;gap:8px;border-left:1px solid var(--line);padding-left:14px;font-weight:700;font-size:14px}
+input[type=range]{width:110px;height:44px;accent-color:var(--hot);cursor:pointer}
+.sheet{position:fixed;right:14px;top:70px;width:min(340px,calc(100vw - 28px));max-height:calc(100vh - 190px);overflow:auto;padding:12px}
+.sheet[hidden]{display:none}
+.sheet h2{font:700 27px/1 "Grenze Gotisch","Alegreya Sans",serif;margin:4px 6px 8px}
+.sheet p{margin:0 6px 10px;color:var(--ink)}
+#menu{display:grid;width:230px}#menu[hidden]{display:none}
+#menu button{display:flex;gap:10px;align-items:center;min-height:44px;padding:0 12px;text-align:left;font-weight:700}
+#menu [aria-pressed=true]{color:var(--hot)}
+#oddlist,#keys{list-style:none;margin:0;padding:0}
+#oddlist li,#keys li{padding:9px 6px;border-top:1px solid var(--line)}#oddlist b,#oddlist span{display:block}#oddlist span{color:var(--soft);font-size:15px}#oddlist .got b{color:var(--hot)}
+#keys li{display:flex;justify-content:space-between;gap:14px}#keys b{color:var(--hot);text-align:right}
+textarea{width:100%;height:96px;background:#0005;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:16px;resize:none;word-break:break-all}
+.row{display:flex;gap:8px;margin-top:8px}.row button,.wide{flex:1;min-height:44px;background:#ffffff1c;font-weight:700}.row .go{background:var(--hot);color:var(--on)}
+.wide{width:100%;margin-top:10px}#planmsg{min-height:22px;margin-top:8px}
+#toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-14px);opacity:0;transition:.3s;pointer-events:none;text-align:center;padding:10px 22px;background:var(--card);border-radius:14px;max-width:calc(100vw - 28px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast b{display:block;font:700 28px/1 "Grenze Gotisch","Alegreya Sans",serif;color:var(--hot)}#toast span{font-size:15px}
+#show{display:none;position:fixed;right:14px;bottom:14px;min-height:44px;padding:0 16px;font-weight:700}
+.quiet header,.quiet #worlds,.quiet #acts,.quiet #dock,.quiet .sheet{display:none!important}.quiet #show{display:block;opacity:.75}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font:700 40px "Grenze Gotisch","Alegreya Sans",serif;background:#120b10}
+@media(max-width:1240px){header{top:66px}#dock{flex-wrap:wrap;justify-content:center;gap:6px 12px;row-gap:4px}#worlds{left:14px;transform:none}}
+@media(max-width:820px){h1{font-size:34px}header{top:112px;left:14px}#worlds{right:10px;left:10px;top:8px;overflow-x:auto;justify-content:flex-start}#worlds button{padding:0 11px;flex:none}#acts{top:62px;right:10px}#line{display:none}#dock{bottom:8px;padding:6px;width:calc(100vw - 16px);max-width:none}#tools{width:100%}#tools button{flex:1;width:auto;height:50px}#paintbox{border:0;padding:0;width:100%;gap:4px}#swatches{flex:1}#swatches button{flex:1;width:auto;padding:2px}#swatches i{width:24px;height:30px}#sky{border:0;padding:0;width:100%}#sky input{flex:1}#kits{padding:0 2px;font-size:16px;width:104px}.sheet{top:114px;right:10px}#toast{top:118px}}
+@media(max-width:820px) and (max-height:480px){header{display:none}#sky{display:none}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Your plot. Click or drag to paint pieces onto it."></canvas>
+<header><h1>Unreal Estate</h1><p id="line"></p></header>
+<nav id="worlds" class="card" aria-label="Worlds"></nav>
+<div id="acts" class="card">
+  <button id="undo" title="Undo (Ctrl Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button id="redo" title="Redo (Ctrl Shift Z)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 6 5 5-5 5M20 11H10a5 5 0 0 0 0 10h3"/></svg></button>
+  <button id="oddbtn" title="Oddities found here" aria-label="Oddities found here"><svg viewBox="0 0 24 24"><path d="m12 3 2.700 6 6.300.600-4.800 4.300 1.500 6.400L12 17l-5.700 3.300 1.500-6.400L3 9.600 9.300 9z"/></svg><span id="oddcount">0/7</span></button>
+  <button id="photo" title="Save a picture" aria-label="Save a picture"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></button>
+  <button id="more" title="More" aria-label="More" aria-expanded="false"><svg viewBox="0 0 24 24" style="stroke-width:3.500"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+</div>
+<div id="menu" class="sheet card" hidden>
+  <button id="replay">Watch it being built</button><button id="spin" aria-pressed="false">Slow turn</button><button id="ink" aria-pressed="true">Painted look</button><button id="mute">Sound</button>
+  <button id="hide">Hide the panel</button><button id="grow">Grow a new town</button><button id="clear">Start from an empty plot</button><button id="bring" hidden>Bring back the last town</button><button id="planbtn">Share or load a plan</button><button id="helpbtn">How to build</button>
+</div>
+<div id="odd" class="sheet card" hidden><h2>Oddities</h2><p>Some shapes turn into something else when you make them.</p><ul id="oddlist"></ul><button class="wide" data-close>Close</button></div>
+<div id="plan" class="sheet card" hidden><h2>Town plan</h2><p>This line is your whole town. Send it to someone, or paste theirs here.</p><textarea id="plantext" spellcheck="false" aria-label="Town plan"></textarea><div class="row"><button id="copy">Copy</button><button id="load" class="go">Load</button></div><p id="planmsg" role="status"></p><button class="wide" data-close>Close</button></div>
+<div id="help" class="sheet card" hidden><h2>How to build</h2><p>Pieces join up by themselves. Put two side by side and they share a wall and a roof.</p><ul id="keys"><li>Build or paint<b>Click or drag</b></li><li>Build out from a wall<b>Click its side</b></li><li>Take a piece away<b>Right-click</b></li><li>Look around<b>Right-drag</b></li><li>Move<b>WASD, or Shift and right-drag</b></li><li>Zoom<b>Scroll or pinch</b></li><li>On a phone<b>Two fingers turn and zoom</b></li><li>Tools and colours<b>1 to 6, [ and ]</b></li><li>Hide the panel<b>H</b></li></ul><button class="wide" data-close>Close</button></div>
+<div id="dock" class="card">
+  <div id="tools" role="toolbar" aria-label="Tools"></div>
+  <div id="paintbox"><div id="swatches" aria-label="Colours"></div><select id="kits" aria-label="Which world's pieces to build with"></select></div>
+  <label id="sky">Hour <input id="hour" type="range" min="0" max="100" value="62" aria-label="Hour, from day to night"></label>
+</div>
+<div id="toast" role="status"></div>
+<button id="show" class="card">Show the panel</button>
+<div id="loading">Surveying the plot</div>
+<!--SCRIPTS-->
+</body>
+</html>
