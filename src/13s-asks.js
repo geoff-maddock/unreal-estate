@@ -49,7 +49,7 @@ const asks = { on: kept('asks-on', true) !== false, list: [], key: '', next: 40,
 const askKey = () => env + ':' + PLOT + ':' + aboutNow().seed, keepAsks = () => { const all = kept('asks', {}) || {}; all[env] = { key: asks.key, list: asks.list.map(({ t, a, x, v, who, no }) => ({ t, a, x, v, who, no })) }; keep('asks', all); };
 const askSay = q => { const A = ASKS[q.t]; return A.say[env].replaceAll('{x}', A.name ? A.name(q) : ''); }, askGoal = q => ASKS[q.t].goal(q), askName = q => { const l = linesOf(q)[0]; return l[q.no % l.length]; };
 /** Whether requests can be going on at all: the people have to be there, and the town has to be yours. */
-const asksRun = () => asks.on && !visiting && [1, 2, 4].includes(crowdNow()) && !lapseOn(), asksShown = () => asksRun() && !/photo|watching|walking|quiet|lapse/.test(document.body.className);
+const asksRun = () => asks.on && !visiting && [1, 2, 4].includes(crowdNow()) && !lapseOn(), asksShown = () => asksRun() && !/photo|watching|walking|quiet|lapse|tour|lesson/.test(document.body.className);
 const goodAsk = q => q && ASKS[q.t] && CELLS[q.a] && folkMeshes[q.who] && Number.isInteger(q.no) && (q.t !== 'prop' || PROPS[q.x]) && (q.t !== 'floor' || FLOORS[q.x]) && (q.t !== 'kind' || HOUSES[q.x]) && (q.t !== 'cousin' || WORLDS[q.x]) && (q.t !== 'short' || CELLS[q.x]);
 /** Takes up the requests that belong to the town on screen. */
 function readAsks() { asks.key = askKey(); asks.list.forEach(dropBubble); asks.open = null; const s = (kept('asks', {}) || {})[env]; asks.list = s && s.key === asks.key && Array.isArray(s.list) ? s.list.filter(goodAsk).slice(0, 3) : []; asks.next = Math.max(asks.next, now() + (asks.list.length ? 60 : 30)); drawAskCard(); drawAskList(); }

@@ -183,7 +183,7 @@ function setStreet(on) { if (on === st.on) return; st.on = on; if (!on && st.pip
 /** Shifts the picture of the town up, so that its middle is the middle of what you can see. */
 let liftV = -1;
 function frameTown() {
-  const k = document.body.classList, s = st.on && !st.pip && stShown() ? st.h : 0, bare = photo.on || watch.on || lapse.on || walk.on || k.contains('quiet'), up = bare ? 0 : Math.min(84, HH * 0.11); if (liftV < 0 || photo.on || Math.abs(up - liftV) < 0.5) liftV = up; else liftV += (up - liftV) * 0.2;
+  const k = document.body.classList, s = st.on && !st.pip && stShown() ? st.h : 0, bare = photo.on || watch.on || lapse.on || walk.on || k.contains('quiet'), up = bare ? 0 : introShow() ? Math.min(HH * 0.2, $('intro').offsetHeight * 0.45) : Math.min(84, HH * 0.11); if (liftV < 0 || photo.on || Math.abs(up - liftV) < 0.5) liftV = up; else liftV += (up - liftV) * 0.2;
   const y = Math.round(photo.on ? 0 : s / 2 + liftV), v = camera.view, on = !!v && v.enabled; if (on ? y && v.offsetY === y && v.fullWidth === W && v.fullHeight === HH : !y) return; if (y) camera.setViewOffset(W, HH, 0, y, W, HH); else camera.clearViewOffset();
 }
 async function floatStreet() {

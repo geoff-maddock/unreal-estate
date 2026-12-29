@@ -84,7 +84,7 @@ function enterWorld(e, plan, first) {
 const fade = { v: 1, to: 0 };
 function wire() {
   $('tools').addEventListener('scroll', placeSub, { passive: true }); if (document.fonts) document.fonts.ready.then(placeSub); wirePop(); $('oddlist').onclick = e => { if (e.target.id === 'openall') { life.all = true; openUpBrushes(true); keepLife(); $('odd').hidden = true; openSheet('odd'); drawTray(); toast('Every brush is open'); } };
-  wirePhoto(); wireProps(); wirePics(); wireStreet(); wireEyes(); wireAsks(); wireLapse(); wireMusic(); wireMap(); wireShelf();
+  wirePhoto(); wireProps(); wirePics(); wireStreet(); wireEyes(); wireAsks(); wireLapse(); wireIntro(); wireMusic(); wireMap(); wireShelf();
   $('tools').onclick = e => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); };
   $('swatches').onclick = e => { const b = e.target.closest('[data-colour]'); if (b) { color = +b.dataset.colour; if (tool === 'prop' && chosen) alterOnce({ h: color }); if (!['repaint', 'secret', 'prop'].includes(tool)) tool = 'build'; drawPanel(); wake(); note(color, { vol: 0.07, len: 0.3 }); } };
   $('tray').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { if (hasKinds(tool)) pickKind(tool, b.dataset.pick); if (tool === 'secret') secret = +b.dataset.pick; if (tool === 'swap') swapping = b.dataset.pick; if (tool === 'copy') { const k = b.dataset.pick; if (k === 'turn') turnCopy(1); else if (k === 'drop') dropCopy(); else copying = k; } if (tool === 'land') { const k = b.dataset.pick; if (k === 'broad') broad = !broad; else shaping = k; } if (tool === 'prop') { propPick[kit] = +b.dataset.pick; chosen = null; } drawPanel(); wake(); note(+b.dataset.pick || 3, { vol: 0.07, len: 0.3 }); } };
@@ -112,6 +112,7 @@ function wire() {
   document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => closeSheets(); });
   addEventListener('keydown', e => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.target.type !== 'range') return; const k = e.key.toLowerCase(); keys.add(k); const m = e.metaKey || e.ctrlKey;
+    if (intro.at && introKey(k, e)) { if (!/^(\[|\]|[wasdqe])$/.test(k)) keys.delete(k); return; }
     if (lapse.on) { if (!m && !(k === ' ' && e.target.tagName === 'BUTTON')) { if (/^( |arrow|escape)/.test(k)) e.preventDefault(); lapseKey(k); keys.clear(); } return; }
     if (m && k === 's') { e.preventDefault(); saveEstate(); return; } if (m && k === 'o') { e.preventDefault(); openEstates(); return; } if (m && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; } if (m && k === 'y') { e.preventDefault(); redo(); return; } if (m) return;
     if (watch.on) { if (!m) { stopWatch(); keys.clear(); } return; } if (photo.on) { if (k === 'escape') stopPhoto(); else if (k === 'enter' && !/BUTTON/.test(e.target.tagName)) takePhoto(); return; }
