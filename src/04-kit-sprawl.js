@@ -14,21 +14,22 @@ const SPRAWL = {
   ],
   wall(g, k) {
     const { c, o, i, L, P, r } = k, len = onWall(g, c, o, i, L), w = len / 2, style = k.cr(3);
-    g.paint(shade(P.wall, 0.94 + 0.12 * k.cr(1)), style < 0.5 && L > 0 ? M_.TOWER : M_.PANEL, k.cr(2)); wallSkin(g, c, o, i, L);
+    g.paint(shade(P.wall, 0.94 + 0.12 * k.cr(1)), style < 0.5 && L > 0 && !k.plain ? M_.TOWER : M_.PANEL, k.cr(2)); wallSkin(g, c, o, i, L);
     g.paint(shade(P.wall, 0.62), M_.PANEL); g.box(-w, w, 0, 0.05, 0, 0.03); g.box(-w, w, H - 0.05, H, 0, 0.045);
     if (o.convex[i]) { g.paint(shade(P.wall, 0.7), M_.PANEL); g.box(-w, -w + 0.05, 0, H, 0, 0.04); } if (o.convex[(i + 1) % 4]) { g.paint(shade(P.wall, 0.7), M_.PANEL); g.box(w - 0.05, w, 0, H, 0, 0.04); }
     if (k.cr(4) < 0.3 && L % 2 === 0) { g.paint(P.glow, M_.NEON, 0.6); g.box(-w, w, H - 0.03, H - 0.01, 0.045, 0.055); }
-    const q = r(1), street = L === 0 && (k.gnd === STREET || k.gnd === BRIDGE);
+    if (k.plain) return offWall(g);
+    const q = r(1), street = k.low && (k.gnd === STREET || k.gnd === BRIDGE);
     if (street) { // shop front
       const two = shade(r(4) < 0.5 ? P.glow : '#ffd9a0', 1);
-      g.paint('#12131b'); g.box(-0.34, 0.34, 0.03, 0.5, 0, 0.03); g.paint(two, M_.WINDOW, 1).frame(-0.31, 0.05, 0.31, 0.47); g.slab(rect(0, 0.06, 0.62, 0.4), 0, 0.035, false);
+      g.paint('#12131b'); g.box(-0.34, 0.34, 0.03, 0.5, 0, 0.03); g.paint(two, M_.ROOM, 1).frame(-0.31, 0.05, 0.31, 0.47); g.slab(rect(0, 0.06, 0.62, 0.4), 0, 0.035, false);
       g.paint('#12131b'); g.box(-0.1, -0.085, 0.05, 0.48, 0.03, 0.045); g.box(0.1, 0.115, 0.05, 0.48, 0.03, 0.045);
       g.paint(P.glow, M_.SIGN, r(5)).frame(-0.3, 0.53, 0.3, 0.68); g.slab(rect(0, 0.53, 0.6, 0.15), 0.02, 0.1);
       if (r(6) < 0.6) { g.paint(r(7) < 0.5 ? '#c8283c' : '#1c8b8f', M_.STRIPE); g.box(-0.36, 0.36, 0.47, 0.51, 0.02, 0.24, 0, 0); }
-    } else if (style >= 0.5 || L === 0) {
-      if (q < 0.4) { g.paint('#12131b'); g.box(-0.32, 0.32, 0.23, 0.61, 0, 0.025); for (let t = -1; t <= 1; t++) { g.paint(t * 1 === Math.floor(r(6) * 3) - 1 ? P.glow : '#ffd9a0', M_.WINDOW, r(7 + t)).frame(t * 0.2 - 0.09, 0.26, t * 0.2 + 0.09, 0.58); g.slab(rect(t * 0.2, 0.26, 0.18, 0.32), 0, 0.03, false); } }
-      else if (q < 0.62) { g.paint('#12131b'); g.box(-0.2, 0.2, 0.2, 0.64, 0, 0.025); g.paint('#ffe2b8', M_.WINDOW, r(7)).frame(-0.18, 0.22, 0.18, 0.62); g.slab(rect(0, 0.22, 0.36, 0.4), 0, 0.03, false); if (L > 0) { g.paint(shade(P.wall, 0.55), M_.PANEL); g.box(-0.27, 0.27, 0.12, 0.17, 0, 0.2); g.paint(P.trim); for (let t = 0; t < 6; t++) g.box(-0.26 + t * 0.102, -0.25 + t * 0.102, 0.17, 0.3, 0.185, 0.197); g.box(-0.27, 0.27, 0.3, 0.315, 0.18, 0.2); if (r(9) < 0.5) { g.paint('#4bb36a'); g.ball(0.18, 0.23, 0.13, 0.06, 5); } } }
-      else if (q < 0.8) { for (let t = 0; t < 2; t++) { g.paint('#ffd9a0', M_.WINDOW, r(7 + t)).frame(-0.3, 0.2 + t * 0.24, 0.3, 0.36 + t * 0.24); g.slab(rect(0, 0.2 + t * 0.24, 0.62, 0.14), 0, 0.012, false); } }
+    } else if (style >= 0.5 || k.low) {
+      if (q < 0.4) { g.paint('#12131b'); g.box(-0.32, 0.32, 0.23, 0.61, 0, 0.025); for (let t = -1; t <= 1; t++) { g.paint(t * 1 === Math.floor(r(6) * 3) - 1 ? P.glow : '#ffd9a0', M_.ROOM, r(7 + t)).frame(t * 0.2 - 0.09, 0.26, t * 0.2 + 0.09, 0.58); g.slab(rect(t * 0.2, 0.26, 0.18, 0.32), 0, 0.03, false); } }
+      else if (q < 0.62) { g.paint('#12131b'); g.box(-0.2, 0.2, 0.2, 0.64, 0, 0.025); g.paint('#ffe2b8', M_.ROOM, r(7)).frame(-0.18, 0.22, 0.18, 0.62); g.slab(rect(0, 0.22, 0.36, 0.4), 0, 0.03, false); if (L > 0) { g.paint(shade(P.wall, 0.55), M_.PANEL); g.box(-0.27, 0.27, 0.12, 0.17, 0, 0.2); g.paint(P.trim); for (let t = 0; t < 6; t++) g.box(-0.26 + t * 0.102, -0.25 + t * 0.102, 0.17, 0.3, 0.185, 0.197); g.box(-0.27, 0.27, 0.3, 0.315, 0.18, 0.2); if (r(9) < 0.5) { g.paint('#4bb36a'); g.ball(0.18, 0.23, 0.13, 0.06, 5); } } }
+      else if (q < 0.8) { for (let t = 0; t < 2; t++) { g.paint('#ffd9a0', M_.ROOM, r(7 + t)).frame(-0.3, 0.2 + t * 0.24, 0.3, 0.36 + t * 0.24); g.slab(rect(0, 0.2 + t * 0.24, 0.62, 0.14), 0, 0.012, false); } }
       else { g.paint(shade(P.wall, 1.15), M_.PANEL); g.box(-0.24, 0.02, 0.3, 0.52, 0, 0.13); g.paint('#1a1b24'); g.slab(ngon(-0.11, 0.41, 0.08, 10), 0.13, 0.135, false); g.paint('#7a4a38'); g.box(0.12, 0.16, 0, H, 0.01, 0.05); g.box(0.2, 0.23, 0, H, 0.01, 0.04); }
     }
     if (L > 0 && !k.top && r(11) < 0.17) { // blade sign, hung off the wall
@@ -43,7 +44,7 @@ const SPRAWL = {
   },
   roof(g, k) {
     const { c, o, L, P } = k, y = (L + 1) * H, solo = o.open.every(Boolean), D = depthOf(c.id, L), q = k.cr(6);
-    g.paint(P.roof, M_.PANEL, k.cr(2)); roofSheet(g, c, o, L, d => d < 0.001 ? 0.1 : d < 0.21 ? 0.1 : 0.0, { over: 0.045, drop: 0.03, rings: 5 });
+    g.paint(P.roof, k.cr(11) < .5 ? M_.SHEET : M_.PANEL, k.cr(2)); roofSheet(g, c, o, L, d => d < 0.001 ? 0.1 : d < 0.21 ? 0.1 : 0.0, { over: 0.045, drop: 0.03, rings: 5 });
     for (let i = 0; i < 4; i++) if (o.open[i]) { const len = onWall(g, c, o, i, L); g.paint(P.glow, M_.NEON, 0.6); if (k.cr(4) < 0.55) g.patch([o.xs(i).map(x => [(x - 0.5) * len, H + 0.015, 0.05]), o.xs(i).map(x => [(x - 0.5) * len, H + 0.05, 0.05])], [0, H, -0.4]); offWall(g); }
     if (k.chief) { // landing pad
       g.paint('#20222e', M_.PANEL); g.cyl(c.x, y, c.z, c.r * 1.02, 0.07, 16); g.paint('#ffd23d', M_.NEON, 0.6); g.ring(c.x, y + 0.065, c.z, c.r * 0.78, c.r * 0.86, 0.015, 20); g.paint('#f2f4f8'); g.cube(c.x, y + 0.07, c.z, 0.3, 0.01, 0.05); g.cube(c.x - 0.13, y + 0.07, c.z, 0.05, 0.01, 0.3); g.cube(c.x + 0.13, y + 0.07, c.z, 0.05, 0.01, 0.3); k.odd('plateau');
@@ -74,7 +75,7 @@ const SPRAWL = {
     g.M = null; g.paint('#14151e'); g.tube(pts, 0.009, 3); if (r < 0.6) g.tube(pts.map((p, t) => [p[0], p[1] + 0.09 - Math.sin(t / 10 * Math.PI) * 0.08, p[2]]), 0.007, 3);
     const cs = ['#ff4f5e', '#ffc83d', '#2fe6ff', '#ff4fa0']; for (let t = 2; t < 9; t += 2) { g.paint(r < 0.6 ? cs[(t / 2) % 4] : '#ff4030', M_.NEON, 0.6); g.ball(pts[t][0], pts[t][1] - 0.075, pts[t][2], 0.05, 7, 0.85); }
   },
-  groundCol: { bare: ['#4d5468', M_.PANEL], street: ['#262a38', M_.PAVE], garden: ['#2a6b4a', M_.TURF], bank: '#3b4156', fluid: '#0f5f78', cliff: '#2c3042', kerb: '#8f97ad', deck: '#3a4054' },
+  groundCol: { bare: ['#59617a', M_.DIRT], street: ['#262a38', M_.PAVE], garden: ['#2a6b4a', M_.TURF], bank: '#3b4156', fluid: '#0f5f78', cliff: '#2c3042', kerb: '#8f97ad', deck: '#3a4054' },
   scatter(g, c, r) {
     g.M = null; const q = r(1); if (q < 0.1) { g.place(c.x + (r(2) - 0.5) * 0.3, 0, c.z, r(3) * 6); g.paint(['#c25b2a', '#2a7f8c', '#8c2a4e'][Math.floor(r(4) * 3)], M_.PANEL); g.cube(0, 0, 0, 0.44, 0.2, 0.2); if (r(5) < 0.5) g.cube(0.05, 0.2, 0.02, 0.44, 0.2, 0.2); g.M = null; }
     else if (q < 0.17) { g.paint('#6d7488', M_.PANEL); g.cyl(c.x, 0, c.z, 0.1, 0.16, 8); g.paint('#2fe6ff', M_.NEON, 0.95); g.cyl(c.x, 0.16, c.z, 0.05, 0.02, 8); }
@@ -90,7 +91,7 @@ const SPRAWL = {
     g.M = null; g.paint('#20222e', M_.PANEL); g.cyl(c.x, 0, c.z, 0.27, 0.12, 12, 0.23); g.paint('#2fe6ff', M_.NEON, 0.6); g.ring(c.x, 0.12, c.z, 0.16, 0.2, 0.02, 16);
     g.paint('#5ff4ff', M_.HOLO, 0.7); g.lathe(c.x, 0.2, c.z, [[0.02, 0], [0.05, 0.25], [0.03, 0.5], [0.001, 0.62]], 6); g.ball(c.x, 0.95, c.z, 0.26, 9, 0.7); g.ball(c.x + 0.22, 0.78, c.z, 0.15, 7, 0.7); g.ball(c.x - 0.2, 0.74, c.z + 0.08, 0.13, 7, 0.7);
   },
-  folk(g) { g.paint('#20222e'); g.lathe(0, 0, 0, [[0.05, 0], [0.055, 0.12], [0.03, 0.2]], 6); g.paint('#d9a98a'); g.ball(0, 0.225, 0, 0.03, 6); g.paint('#aeb6c6'); g.cyl(0.03, 0.12, 0, 0.005, 0.2, 4); g.paint('#ff4fa0', M_.WINDOW, 1).frame(-9, -9, 9, 9); g.cone(0.03, 0.3, 0, 0.13, 0.06, 8); },
+  folk(g) { g.paint('#20222e'); g.lathe(0, 0, 0, [[0.05, 0], [0.055, 0.12], [0.03, 0.2]], 6); g.paint('#d9a98a'); g.ball(0, 0.225, 0, 0.03, 6); g.paint('#aeb6c6'); g.cyl(0.03, 0.12, 0, 0.005, 0.2, 4); g.paint('#ff4fa0', M_.ROOM, 1).frame(-9, -9, 9, 9); g.cone(0.03, 0.3, 0, 0.13, 0.06, 8); },
   flyer(g) { const b = g.edge; g.paint('#d9dee8', M_.PANEL); g.box(-0.055, 0.055, 0, 0.045, -0.14, 0.14); g.paint('#1b1d29'); g.box(-0.045, 0.045, 0.045, 0.085, -0.08, 0.06, 0.3, 0.3); g.paint('#fff2c8', M_.NEON, 0.6); g.box(-0.05, 0.05, 0.01, 0.03, 0.14, 0.15); g.paint('#ff2a3c', M_.NEON, 0.6); g.box(-0.05, 0.05, 0.015, 0.035, -0.15, -0.14); g.paint('#2fe6ff', M_.NEON, 0.6); g.box(-0.04, 0.04, -0.012, 0, -0.1, 0.1); g.edge = b; },
 };
 /** Like patch, but with the texture position of every point given. */

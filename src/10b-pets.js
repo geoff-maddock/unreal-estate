@@ -1,0 +1,84 @@
+// ---------------------------------------------------------------- things to poke
+// Every world keeps a few animals, or what it has instead of animals. Clicking
+// one answers with a phrase in the world's own scale and a small performance.
+const PETS = [
+  { name: 'Hellhound', lines: ['It leans on you. You smell of smoke now.', 'The tail alone could level a village. It is a good dog.', 'Who is a good boy? Legally, nobody. But him.', 'It brings you a femur. It is not finished with it.'], phrase: [0, 2, 4, 2, 6], r: 0.24, h: 0.17, roam: 4, speed: 1.5,
+    body(g) { g.paint('#2a1a1e', M_.PLAIN); g.tube([[0, 0.17, -0.13], [0, 0.19, 0], [0, 0.2, 0.12]], t => 0.062 + 0.018 * Math.sin(t * 3), 9); for (const s of [-1, 1]) for (const z of [-0.11, 0.11]) { g.tube([[s * 0.045, 0.15, z], [s * 0.055, 0.07, z + 0.015], [s * 0.052, 0.015, z]], t => 0.026 - 0.008 * t, 6); g.ball(s * 0.052, 0.014, z + 0.012, 0.024, 7, 0.7); } g.ball(0, 0.25, 0.17, 0.064, 10, 0.92); g.tube([[0, 0.24, 0.2], [0, 0.228, 0.28]], t => 0.036 - 0.01 * t, 8); g.paint('#c81e2c'); g.ball(0, 0.237, 0.287, 0.014, 6); for (const s of [-1, 1]) { g.paint('#d8c8a6', M_.BONE); g.tube([[s * 0.04, 0.3, 0.15], [s * 0.07, 0.35, 0.13], [s * 0.06, 0.39, 0.15]], t => 0.015 * (1 - t) + 0.002, 5); g.paint('#2a1a1e'); g.tube([[s * 0.05, 0.28, 0.14], [s * 0.095, 0.26, 0.14], [s * 0.1, 0.21, 0.15]], t => 0.022 * (1 - t * 0.5), 5); g.paint('#ffb03a', M_.NEON, 0.1); g.ball(s * 0.03, 0.268, 0.222, 0.012, 6); } g.paint('#ff5a1c', M_.NEON, 0.1); g.tube([[0, 0.248, -0.13], [0, 0.268, 0], [0, 0.274, 0.11]], 0.012, 5); g.paint('#8a1c22'); g.ring(0, 0.2, 0.135, 0.06, 0.072, 0.028, 12); },
+    part(g) { g.paint('#2a1a1e'); g.tube([[0, 0, 0], [0, 0.06, -0.06], [0, 0.13, -0.07]], t => 0.02 - 0.006 * t, 6); g.paint('#ff7a24', M_.NEON, 0.1); g.lathe(0, 0.12, -0.07, [[0.016, 0], [0.026, 0.03], [0.001, 0.09]], 7); }, at: [0, 0.2, -0.16],
+    act(p, s) { p.py = Math.abs(Math.sin(s * 9)) * 0.09 * Math.exp(-s * 1.2); p.bz = Math.sin(p.t * (s < 3 ? 26 : 5)) * (s < 3 ? 0.8 : 0.3); }, puff: '#ff8a3a' },
+  { name: 'Cleaning drone', lines: ['It apologises in four languages and gets back to work.', 'Woken. It will remember this at the next firmware update.', 'It has found a crumb. This is the best day of its life.', 'Its bumper sticker says HOW IS MY SWEEPING.'], phrase: [0, 4, 7, 4, 9], r: 0.2, h: 0.08, roam: 10, speed: 1.7,
+    body(g) { g.paint('#dfe5ea', M_.PANEL); g.lathe(0, 0.035, 0, [[0.001, 0], [0.12, 0], [0.145, 0.03], [0.13, 0.065], [0.001, 0.085]], 18); g.paint('#1b1d29'); g.ring(0, 0.055, 0, 0.14, 0.152, 0.02, 20); g.paint('#2fe6ff', M_.NEON, 0.6); g.box(-0.05, 0.05, 0.075, 0.092, 0.095, 0.128); g.paint('#ff4fa0', M_.NEON, 0.95); g.ball(0, 0.13, -0.03, 0.016, 6); g.paint('#1b1d29'); g.cyl(0, 0.11, -0.03, 0.005, 0.02, 5); g.paint('#ffc83d', M_.STRIPE); g.box(-0.07, 0.07, 0.095, 0.105, -0.12, -0.07); },
+    part(g) { g.paint('#48e4ff'); for (let a = 0; a < 9; a++) { const t = a / 9 * TAU; g.tube([[Math.cos(t) * 0.03, 0.02, Math.sin(t) * 0.03], [Math.cos(t + 0.3) * 0.17, 0.006, Math.sin(t + 0.3) * 0.17]], 0.006, 3); } }, at: [0, 0.004, 0],
+    act(p, s) { p.py = 0.02 + 0.01 * Math.sin(p.t * 5); p.by = p.t * (p.path ? 16 : 1); p.yaw += s < 0.8 ? 0.35 * Math.exp(-s * 2) : 0; }, puff: '#9fe8ff', trail: 1 },
+  { name: 'Eyestalk', lines: ['It giggles. You did not know a stalk could.', 'It saw that coming. It let you do it anyway.', 'It blinks twice, which here means you are engaged.', 'Ticklish at the base. Do not ask how anyone knows.'], phrase: [6, 5, 6, 4, 6, 3], r: 0.2, h: 0.3, roam: 0, speed: 0,
+    body(g) { g.paint('#ff7fa8', M_.SKIN, 0.3); g.lathe(0, -0.01, 0, [[0.12, 0], [0.1, 0.03], [0.05, 0.05], [0.036, 0.1]], 12); for (let a = 0; a < 5; a++) { const t = a / 5 * TAU; g.paint(a % 2 ? '#8f6ae0' : '#ffb45a', M_.SKIN, 0.3); g.tube([[Math.cos(t) * 0.07, 0.01, Math.sin(t) * 0.07], [Math.cos(t) * 0.14, 0.05, Math.sin(t) * 0.14], [Math.cos(t) * 0.19, 0.02, Math.sin(t) * 0.19]], q => 0.018 * (1 - q) + 0.004, 5); } },
+    part(g) { g.paint('#ff7fa8', M_.SKIN, 0.3); g.tube([[0, 0, 0], [0.012, 0.1, 0], [-0.01, 0.2, 0], [0, 0.27, 0]], t => 0.036 - 0.014 * t, 8); g.paint('#fff1ea'); g.ball(0, 0.33, 0, 0.084, 14); g.paint('#4fd0b0', M_.EYE, 0.7).frame(-0.07, 0.26, 0.07, 0.4); g.slab(ngon(0, 0.33, 0.066, 16), 0.05, 0.079, false); g.paint('#d85a88', M_.SKIN, 0.3); g.patch([0, 0.5, 1].map(v => Array.from({ length: 11 }, (_, i) => { const a = i / 10 * Math.PI, r = 0.092; return [Math.cos(a) * r, 0.33 + Math.sin(a) * r * Math.cos(v * 0.9), Math.sin(a) * r * Math.sin(v * 0.9) * 1 + 0.01]; })), [0, 0.33, 0], { smooth: true }); }, at: [0, 0.06, 0],
+    act(p, s) { const w = Math.exp(-s * 0.9); p.bx = Math.sin(p.t * 21) * 0.3 * w + Math.sin(p.t * 0.9 + p.ph) * 0.1; p.bz = Math.cos(p.t * 17) * 0.35 * w + Math.sin(p.t * 0.7) * 0.12; p.bs = 1 + 0.12 * Math.sin(p.t * 24) * w; }, puff: '#8affea', look: 1 },
+  { name: 'Stray door', lines: ['Knock knock. It says nobody is home, in your voice.', 'It opens on the room you are already in.', 'It would let you in, but it has somewhere to be.', 'Inside: a smaller door, very annoyed.'], phrase: [0, 0, 4, 2], r: 0.24, h: 0.22, roam: 5, speed: 1.9, knock: 1,
+    body(g) { for (const s of [-1, 1]) { g.paint('#fff1ea'); g.tube([[s * 0.05, 0.12, 0], [s * 0.056, 0.06, 0.01], [s * 0.05, 0.015, 0]], 0.012, 6); g.paint('#241d3a'); g.lathe(s * 0.05, 0, 0.016, [[0.024, 0], [0.022, 0.012], [0.001, 0.024]], 8, { sz: 1.6 }); } g.M = (x, y, z) => [x, y + 0.115, z]; g.paint('#fff1ea'); g.box(-0.1, -0.078, 0, 0.32, -0.025, 0.025); g.box(0.078, 0.1, 0, 0.32, -0.025, 0.025); g.box(-0.1, 0.1, 0.3, 0.33, -0.025, 0.025); g.paint('#fff1ea'); g.box(-0.1, 0.1, 0, 0.015, -0.025, 0.025); g.paint('#5a48a8', M_.VOID, 0.4); g.box(-0.08, 0.08, 0.01, 0.3, -0.012, 0); g.M = null; },
+    part(g) { g.paint('#2f7f8c', M_.PLANK); g.box(0, 0.156, 0, 0.284, 0, 0.018); g.paint('#1f5d68', M_.PLANK); for (const [a, b] of [[0.03, 0.12], [0.15, 0.25]]) for (const x of [0.022, 0.086]) g.box(x, x + 0.048, a, b, 0.018, 0.024); g.paint('#ffd46a', M_.PANEL); g.ball(0.135, 0.135, 0.03, 0.011, 7); }, at: [-0.078, 0.13, 0.004],
+    act(p, s) { p.by = -1.9 * smooth(0.3, 0.6, s) * (1 - smooth(1.3, 1.5, s)); const w = p.path ? 1 : 0; p.rz = Math.sin(p.t * 16) * 0.14 * w; p.py = Math.abs(Math.sin(p.t * 16)) * 0.03 * w; }, puff: '#ffe08a', wait: 1.6 },
+  { name: 'The loose die', lines: ['The table goes quiet.', 'Fate has spoken. It mumbled.', 'Somewhere, a wizard feels a draught.', 'It is still deciding what to add.'], phrase: [0, 3, 1, 4, 2, 5], r: 0.2, h: 0.13, roam: 2, speed: 1.5, die: 1,
+    body(g) { const f = (1 + Math.sqrt(5)) / 2, V = [[-1, f, 0], [1, f, 0], [-1, -f, 0], [1, -f, 0], [0, -1, f], [0, 1, f], [0, -1, -f], [0, 1, -f], [f, 0, -1], [f, 0, 1], [-f, 0, -1], [-f, 0, 1]].map(v => v.map(x => x * 0.07)), F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]; F.forEach((t, i) => { const [a, b, c] = t.map(k => V[k]), m = [0, 1, 2].map(k => (a[k] + b[k] + c[k]) / 3), q = s => [a, b, c].map(v => v.map((x, k) => mix(m[k], x, s) * (s < 1 ? 1.012 : 1))); g.paint('#8c2fd0', M_.CRYSTAL, i / 20); g.patch([[a, b], [c, c]], [0, 0, 0]); const [d, e, h] = q(0.42); g.paint(i % 4 ? '#ffe9a8' : '#b4f53a', M_.NEON, 0.3); g.patch([[d, e], [h, h]], [0, 0, 0]); }); },
+    act(p, s) { const w = p.path || s < 0.9 ? 1 : 0; p.py = 0.115 + (w ? Math.abs(Math.sin(s * 7)) * 0.22 * Math.exp(-s * 1.1) : 0); p.roll = (p.roll || 0) + (w ? 0.35 : 0); p.rx = p.roll; p.rz = p.roll * 0.6; }, puff: '#d8a8ff' },
+];
+let pets = [], petMesh = null;
+const petAt = c => { const o = CELLS[c], a = rand(c, 5) * TAU; return [o.x + Math.cos(a) * 0.12, o.z + Math.sin(a) * 0.12]; };
+/** Decides who lives where. Animals already out stay where they are if they still can. */
+function housePets() {
+  const K = PETS[env], want = !crowdNow() || !homes.length ? 0 : clamp(Math.ceil(blockCount / 70), 1, 5); pets = pets.filter(p => p.kind === env && walkable(cellAt(p.x, p.z))).slice(0, want); if (pets.length >= want) return;
+  const rank = c => (floor[c] === STREET ? 0 : floor[c] === BARE ? 1 : 2) + rand(c, 77), pool = homes.filter(c => floor[c] !== BRIDGE && !court[c]).sort((a, b) => rank(a) - rank(b)); for (const c of pool.length ? pool : homes) { if (pets.length >= want) break; if (pets.some(p => Math.hypot(p.x - CELLS[c].x, p.z - CELLS[c].z) < 3)) continue; const [x, z] = petAt(c); pets.push({ kind: env, x, z, y: 0, yaw: rand(c, 6) * TAU, hit: -99, ph: rand(c, 7) * 9, path: null, n: 0, born: now() }); }
+}
+function buildPets() { if (petMesh) petMesh.forEach(m => m && (scene.remove(m), m.geometry.dispose(), m.dispose())); const K = PETS[env]; petMesh = [instanced(K, 'body', 8), K.part ? instanced(K, 'part', 8) : null]; pets = []; }
+function stepPets(dt, t) {
+  if (!petMesh) return; const K = PETS[env]; petMesh.forEach(m => m && (m.count = 0));
+  for (const p of pets) {
+    const s = t - p.hit; Object.assign(p, { t, py: 0, rx: 0, rz: 0, bx: 0, by: 0, bz: 0, bs: 1 });
+    if (walk.on && env === 0 && s > 1.5 && s < 60 && !p.path && Math.hypot(p.x - walk.x, p.z - walk.z) > 0.8) p.path = route(cellAt(p.x, p.z), cellAt(walk.x, walk.z)); // a petted hound follows you
+    if (p.go && s > (K.wait || 0.5)) { p.path = p.go; p.go = null; }
+    if (p.path) { const q = p.path[0], dx = q[0] - p.x, dz = q[1] - p.z, l = Math.hypot(dx, dz); if (l < 0.12 || !walkable(cellAt(q[0], q[1]))) { p.path.shift(); if (!p.path.length || !walkable(cellAt(q[0], q[1]))) p.path = null; } else { const v = Math.min(l, K.speed * dt), to = Math.atan2(dx, dz); p.x += dx / l * v; p.z += dz / l * v; [p.x, p.z] = nudge(p.x, p.z, 0.1); p.yaw += Math.atan2(Math.sin(to - p.yaw), Math.cos(to - p.yaw)) * Math.min(1, dt * 9); if (K.trail && Math.random() < dt * 9) wisp(p.x, 0.05, p.z, K.puff); } if (walk.on && Math.hypot(p.x - walk.x, p.z - walk.z) < 0.45) p.path = null; }
+    if (K.look) { const to = Math.atan2(U.uLook.value.x - p.x, U.uLook.value.z - p.z); p.yaw += Math.atan2(Math.sin(to - p.yaw), Math.cos(to - p.yaw)) * Math.min(1, dt * 2.5); }
+    K.act(p, s); p.y += (groundY(p.x, p.z) - p.y) * Math.min(1, dt * 12); const z = 1.35 * Math.min(1, (t - p.born) * 2);
+    shadeAt(p.x, p.y, p.z, K.r * z * 0.95 * (1 - clamp(p.py * 1.5, 0, 0.5))); vP.set(p.x, p.y + p.py * z, p.z); vS.setScalar(z); mBase.compose(vP, qR.setFromEuler(eR.set(p.rx, p.yaw, p.rz)), vS); petMesh[0].setMatrixAt(petMesh[0].count++, mBase);
+    if (petMesh[1] && K.at) { mtx.compose(vP.set(...K.at), qR.setFromEuler(eR.set(p.bx, p.by, p.bz)), vS.set(1, p.bs, 1)); petMesh[1].setMatrixAt(petMesh[1].count++, mtx.premultiply(mBase)); }
+  }
+  petMesh.forEach(m => { if (m) { m.visible = m.count > 0; if (m.count) m.instanceMatrix.needsUpdate = true; } });
+}
+const phrase = (steps, o = {}) => steps.forEach((n, i) => note(n + 7, { when: i * (o.gap || 0.1), len: 0.42, vol: 0.11, ...o }));
+function pokePet(p) {
+  const K = PETS[p.kind]; p.hit = now(); p.n++; if (K.knock) { [0, 0.16].forEach(w => note(-4, { len: 0.12, vol: 0.2, when: w, wave: 'triangle' })); setTimeout(() => phrase(K.phrase), 420); } else phrase(K.phrase);
+  burst(p.x, p.y + 0.15, p.z, K.puff, 9, 0.8); if (K.roam) { const near = CELLS.filter(c => walkable(c.id) && Math.hypot(c.x - p.x, c.z - p.z) < K.roam).sort(() => Math.random() - 0.5); for (const c of near.slice(0, 12)) { const r = route(cellAt(p.x, p.z), c.id); if (r && r.length > 1 && r.length <= K.roam + 3) { p.go = r; break; } } }
+  let line = K.lines[(p.n - 1 + Math.floor(p.ph)) % K.lines.length], name = K.name; if (K.die) { const n = 1 + Math.floor(Math.random() * 20); name = `You rolled ${n}`; if (n === 20) { line = 'Critical success. Everyone in town will hear about it.'; phrase([0, 2, 4, 7, 9, 11, 14], { gap: 0.08 }); for (let i = 0; i < 5; i++) burst(p.x, p.y + 0.4, p.z, ['#ffd23d', '#ff4fa0', '#2fe6ff', '#b4f53a', '#ffffff'][i], 14, 3); } else if (n === 1) { line = 'Critical failure. Nobody saw. Walk away.'; phrase([3, 2, 1, 0], { gap: 0.22, len: 0.6 }); } }
+  say(() => [p.x, p.y + 0.55, p.z], name, line);
+}
+// ---- what each secret piece does when it is poked. s is seconds since.
+const REPLY = [
+  { say: 'You hear it a moment before you touch it.', go: () => { backwards(0, 0.14, 1.1); setTimeout(() => backwards(4, 0.14, 1.1), 500); }, move(m, s) { m.rx += Math.sin(s * 7) * 0.7 * Math.exp(-s * 0.8); } },
+  { say: 'One chord, held for eleven hundred years.', go: () => [0, 2, 4, 7].forEach((n, i) => note(n, { len: 2.4, vol: 0.1, when: i * 0.05 })), move(m, s) { m.sy *= 1 + 2.2 * Math.exp(-s * 1.3); } },
+  { say: 'Extra broth. No charge. No eye contact.', go: () => phrase([9, 9, 11]), tick: (m, s) => s < 1.6 },
+  { say: 'One eye opens, checks your credit, closes.', go: () => phrase([-7, -6, -7], { gap: 0.3, len: 1.1, vol: 0.2 }), move(m, s) { const w = Math.exp(-s * 1.4); m.sy *= 1 + 0.16 * Math.sin(s * 5) * w; m.ry = 0.35 * Math.sin(s * 2.2) * w; } },
+  { say: 'It skips a beat. So does the whole street.', go: () => phrase([-7, -6, -7, -6, -7, -6], { gap: 0.17, len: 0.2, vol: 0.2, wave: 'sine' }), move(m, s) { m.s *= 1 + 0.2 * Math.abs(Math.sin(s * 11)) * Math.exp(-s * 0.9); } },
+  { say: 'It looks at you as though you were breakfast, or its mother.', go: () => phrase([8, 10, 9, 11]), move(m, s) { m.y += 0.16 * Math.abs(Math.sin(s * 8)) * Math.exp(-s); m.ry += s * 8 * Math.exp(-s * 1.6); } },
+  { say: 'It opens. It was a wall behind it the whole time.', go: () => { [0, 0.16, 0.32].forEach(w => note(-4, { len: 0.12, vol: 0.2, when: w, wave: 'triangle' })); }, move(m, s) { m.y += Math.abs(Math.sin(s * 6)) * 0.3 * Math.exp(-s * 0.8); m.ry += TAU * smooth(0, 0.8, s) * (s < 0.8 ? 1 : 0); } },
+  { say: 'The ball goes down for once. It hates it.', go: () => phrase([11, 9, 7, 5, 4, 2, 0], { gap: 0.09 }), move(m, s) { m.y += 0.6 * Math.abs(Math.sin(s * 4)) * Math.exp(-s * 0.9); } },
+  { say: 'It bites the air where your hand was.', go: () => { note(-3, { len: 0.1, vol: 0.25 }); note(-7, { len: 0.2, vol: 0.25, when: 0.09 }); }, move(m, s) { m.rx = s < 1.6 ? -1.05 * Math.abs(Math.cos(s * 9)) * Math.exp(-s) - 0.1 : m.rx; } },
+  { say: 'Gone to work. Back in a minute.', go: () => { [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(i => note(i - 5, { len: 0.5, vol: 0.09, when: i * 0.13 })); }, move(m, s, t, c) { const up = s < 0.5 ? 0 : s < 7 ? 14 * smooth(0, 1, clamp((s - 0.5) / 3)) * (1 - smooth(0, 1, clamp((s - 4) / 3))) : 0; m.y += up + (s < 0.7 ? 0.02 * Math.sin(s * 90) : 0); if (s < 6.8 && Math.random() < 0.8) wisp(c.x, m.L * H + Math.max(0.1, m.y), c.z, s < 3.6 ? '#ffd23d' : '#b4f53a'); } },
+];
+SECRETS.forEach((S, i) => { S.poked = (m, s, t) => { if (s < 9 && REPLY[i].move) REPLY[i].move(m, s, t, CELLS[m.c]); if (REPLY[i].tick && REPLY[i].tick(m, s)) wisp(CELLS[m.c].x, m.L * H + 0.7, CELLS[m.c].z, '#ffffff'); }; });
+function pokeSecret(m) { m.hit = now(); REPLY[m.i].go(); say(() => [CELLS[m.c].x, m.L * H + 1.35, CELLS[m.c].z], SECRETS[m.i].name, REPLY[m.i].say); }
+
+// ---- a small label that follows whoever is talking
+let tag = null;
+function say(at, title, line, secs = 4.2) { tag = { at, until: now() + secs }; const T = $('tag'); T.innerHTML = ''; const b = document.createElement('b'), p = document.createElement('span'); b.textContent = title; p.textContent = line; T.append(b, p); T.hidden = false; }
+function stepTag(t) { if (!tag) return; const q = tag.at(), T = $('tag'); if (t > tag.until || !q) { tag = null; T.hidden = true; return; } ndc.set(q[0], q[1], q[2]).project(camera); const x = clamp((ndc.x + 1) / 2 * W, 130, W - 130), y = clamp((1 - ndc.y) / 2 * HH, 130, HH - 60); T.style.visibility = ndc.z < 1 ? '' : 'hidden'; T.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; }
+
+/** What the pointer is on, if it is something that answers. Walls in front hide it. */
+function pokeable(px, py, slack = 1) {
+  const h = pick(px, py), wall = h ? h.t : 1e9; let best = null, bt = 1e9; rayFrom(px, py);
+  const test = (x, y, z, r, extra, make) => { const dx = x - ro.x, dy = y - ro.y, dz = z - ro.z, t = dx * rd.x + dy * rd.y + dz * rd.z; if (t < 0.1 || t > bt || t - r > wall + extra) return; const d = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - t * t)); if (d < r * slack) { bt = t; best = make; } };
+  for (const p of pets) test(p.x, p.y + PETS[p.kind].h * 1.35, p.z, PETS[p.kind].r * 1.2, 0.3, () => pokePet(p));
+  for (const f of folk) if (f.at && !f.gone) test(f.at[0], f.at[1] + 0.24, f.at[2], 0.2, 0.25, () => pokeFolk(f));
+  for (const q of traffic.cars) test(q.x, q.y, q.z, q.r, 0.3, () => pokeRide(q.v));
+  for (const m of movers) if (h && h.c === m.c && h.L === m.L && h.face !== 'top') return () => pokeSecret(m);
+  return best;
+}

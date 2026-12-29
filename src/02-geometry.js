@@ -2,7 +2,9 @@
 // Every piece is drawn in its own small space and then bent onto the plot by
 // the map M. A wall piece is drawn flat (across, up, out) and M wraps it along
 // its cell's crooked, round-cornered edge. That is how one kit fits every cell.
-const M_ = { PLAIN: 0, STONE: 1, BASALT: 2, PANEL: 3, TOWER: 4, SKIN: 5, CHECK: 6, STRIPE: 7, SCALE: 8, WINDOW: 9, NEON: 10, HOLO: 11, EYE: 12, VOID: 13, SHELL: 14, SIGN: 15, FLUID: 16, TURF: 17, PAVE: 18, DIRT: 19 };
+const M_ = { PLAIN: 0, STONE: 1, BASALT: 2, PANEL: 3, TOWER: 4, SKIN: 5, CHECK: 6, STRIPE: 7, SCALE: 8, WINDOW: 9, NEON: 10, HOLO: 11, EYE: 12, VOID: 13, SHELL: 14, SIGN: 15, FLUID: 16, TURF: 17, PAVE: 18, DIRT: 19, BONE: 20, PAPER: 21, PLANK: 22, CUBES: 23, SHEET: 24, GLASS: 26, ROOM: 27, PORE: 28, ELSE: 29, MEAT: 30, RUNE: 31, CRYSTAL: 32, TANK: 33, WIDE: 34, BLOOD: 35, ICE: 36, FLAME: 37, PIC: 38, SCREEN: 39 };
+// surfaces that give off light, and how much
+const LIT = { 9: 1, 10: 1.5, 11: 0.8, 15: 1.5, 16: 0.75, 26: 1.1, 27: 1, 28: 1.1, 29: 0.8, 31: 0.05, 32: 0.9, 33: 1.1, 34: 1, 37: 1.6, 39: 0.75 };
 const hexCache = new Map();
 function rgb(h) {
   if (typeof h !== 'string') return h;
@@ -13,7 +15,7 @@ const shade = (h, f) => rgb(h).map(v => clamp(f < 1 ? v * f : v + (255 - v) * (f
 const blend = (a, b, t) => { a = rgb(a); b = rgb(b); return a.map((v, i) => mix(v, b[i], t)); };
 
 class Geo {
-  constructor() { this.p = []; this.n = []; this.c = []; this.f = []; this.o = []; this.M = null; this.col = [128, 128, 128]; this.mat = 0; this.rnd = 0; this.loc = null; this.ub = 0; this.vb = 0; this.pop = [0, 0, 0, -99]; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.f = []; this.o = []; this.M = null; this.col = [128, 128, 128]; this.mat = 0; this.rnd = 0; this.loc = null; this.ub = 0; this.vb = 0; this.pop = [0, 0, 0, -99]; this.lights = []; this.fine = 1; }
   paint(col, mat = 0, rnd = this.rnd) { this.col = rgb(col); this.mat = mat; this.rnd = rnd; this.loc = null; return this; }
   /** Local 0..1 texture space, for windows, eyes and signs. */
   frame(x0, y0, x1, y1) { this.loc = [x0, y0, x1, y1]; return this; }
@@ -40,6 +42,12 @@ class Geo {
       T.push(flip ? [i0, j0, i2, j2, i1, j1, nx / l, ny / l, nz / l] : [i0, j0, i1, j1, i2, j2, nx / l, ny / l, nz / l]);
     };
     for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < cols; j++) { const k = (j + 1) % m; add(i, j, i, k, i + 1, k); add(i, j, i + 1, k, i + 1, j); }
+    const lit = LIT[this.mat];
+    if (lit) { // remember where the light comes from, so the walls and streets around it can catch it
+      let s = 0, x = 0, y = 0, z = 0, nx = 0, ny = 0, nz = 0;
+      for (const t of T) { const a = W[t[0]][t[1]], b = W[t[2]][t[3]], c = W[t[4]][t[5]], w = Math.hypot((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2; s += w; x += w * (a[0] + b[0] + c[0]) / 3; y += w * (a[1] + b[1] + c[1]) / 3; z += w * (a[2] + b[2] + c[2]) / 3; nx += w * t[6]; ny += w * t[7]; nz += w * t[8]; }
+      const dim = this.mat === M_.WINDOW || this.mat >= 26 && this.mat < 30 ? 1 - this.rnd * 0.65 : 1; if (s > 1e-4) this.lights.push(x / s + nx / s * 0.3, y / s + ny / s * 0.3, z / s + nz / s * 0.3, (this.col[0] / 255) ** 2.2, (this.col[1] / 255) ** 2.2, (this.col[2] / 255) ** 2.2, Math.min(s, 0.6) * lit * dim);
+    }
     for (const t of T) for (let k = 0; k < 6; k += 2) {
       const i = t[k], j = t[k + 1], P = W[i][j], q = rows[i][j]; let n = [t[6], t[7], t[8]], u, v;
       if (acc) { const a = acc[i][j], l = Math.hypot(a[0], a[1], a[2]) || 1; n = [a[0] / l, a[1] / l, a[2] / l]; }
@@ -76,15 +84,18 @@ class Geo {
   }
   /** Surface of revolution from [radius, height] pairs. */
   lathe(x, y, z, prof, seg = 8, opt = {}) {
-    const { smooth = true, sx = 1, sz = 1, twist = 0 } = opt, ym = (prof[0][1] + prof[prof.length - 1][1]) / 2;
+    const { smooth = true, sx = 1, sz = 1, twist = 0 } = opt; if (this.fine === 1 && seg > 7 && prof.every(q => q[0] < 0.075)) seg = 7; if (smooth && seg > 5) seg = Math.round(seg * this.fine); const ym = (prof[0][1] + prof[prof.length - 1][1]) / 2;
     const rows = prof.map(([r, h], i) => Array.from({ length: seg }, (_, k) => { const a = k / seg * TAU + twist * i; return [x + Math.cos(a) * r * sx, y + h, z + Math.sin(a) * r * sz]; }));
     this.patch(rows, [x, y + ym, z], { smooth, wrap: true });
   }
-  ball(x, y, z, r, seg = 8, sy = 1) { const n = Math.max(3, seg >> 1), p = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI; p.push([Math.sin(a) * r + 1e-4, -Math.cos(a) * r * sy]); } this.lathe(x, y, z, p, seg); }
+  ball(x, y, z, r, seg = 8, sy = 1) { seg = this.fine === 1 ? (r > 0.12 ? Math.max(seg, 10) : r > 0.05 ? 8 : r > 0.026 ? 6 : 5) : Math.round(Math.max(seg, r > 0.035 ? 10 : r > 0.025 ? 8 : 7) * this.fine); const n = Math.max(3, seg >> 1), p = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI; p.push([Math.sin(a) * r + 1e-4, -Math.cos(a) * r * sy]); } const f = this.fine; this.fine = 1; this.lathe(x, y, z, p, seg); this.fine = f; }
   cone(x, y, z, r, h, seg = 6, r2 = 0.002) { this.lathe(x, y, z, [[r, 0], [r2, h]], seg, { smooth: seg > 6 }); }
   cyl(x, y, z, r, h, seg = 8, r2 = r) { this.lathe(x, y, z, [[0.001, 0], [r, 0], [r2, h], [0.001, h]], seg, { smooth: false }); }
   /** Bent tube through points, radius by position along it. */
-  tube(pts, rad, seg = 5) {
+  tube(pts, rad, seg = 6) {
+    // nobody can count the sides of a thing as thin as a stalk
+    const thick = typeof rad === 'function' ? Math.max(rad(0), rad(0.5)) : rad; if (this.fine === 1) seg = Math.min(seg, thick < 0.0125 ? 3 : thick < 0.022 ? 4 : thick < 0.036 ? 5 : seg);
+    seg = Math.round(seg * this.fine);
     const rows = pts.map((p, i) => {
       const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const l = Math.hypot(...d) || 1; d = d.map(v => v / l);
       const h = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let u = [d[1] * h[2] - d[2] * h[1], d[2] * h[0] - d[0] * h[2], d[0] * h[1] - d[1] * h[0]]; const m = Math.hypot(...u); u = u.map(v => v / m);
@@ -95,7 +106,7 @@ class Geo {
   }
   /** Flat ring lying on the floor or roof. */
   ring(x, y, z, r0, r1, h, seg = 20) { this.lathe(x, y, z, [[r0, 0], [r0, h], [r1, h], [r1, 0]], seg, { smooth: false }); }
-  done() { const g = { p: new Float32Array(this.p), n: new Int8Array(this.n), c: new Uint8Array(this.c), f: new Float32Array(this.f), o: new Float32Array(this.o) }; return g; }
+  done() { const g = { p: new Float32Array(this.p), n: new Int8Array(this.n), c: new Uint8Array(this.c), f: new Float32Array(this.f), o: new Float32Array(this.o), l: this.lights }; return g; }
 }
 // outlines, in metres
 const ngon = (x, y, r, n = 14, ry = r) => Array.from({ length: n }, (_, k) => [x + Math.cos(k / n * TAU) * r, y + Math.sin(k / n * TAU) * ry]);
@@ -108,7 +119,7 @@ const spin = (pts, a) => { const cx = pts.reduce((s, p) => s + p[0], 0) / pts.le
 // ---------------------------------------------------------------- fitting pieces to a cell
 /** Outline of a cell at one storey: rounds a corner when both its sides are open. */
 function outline(c, L, R) {
-  const open = c.n.map(n => !filled(n, L)), convex = c.v.map((_, i) => open[i] && open[(i + 3) % 4]);
+  const open = c.n.map(n => !solid(n, L) && !earth(n, L)), convex = c.v.map((_, i) => open[i] && open[(i + 3) % 4]);
   const P = c.p, mids = c.e.map(e => [e.mx, e.mz]);
   const bez = (A, Q, B, s) => { const t = 1 - s; const x = t * t * A[0] + 2 * t * s * Q[0] + s * s * B[0], z = t * t * A[1] + 2 * t * s * Q[1] + s * s * B[1]; const dx = 2 * t * (Q[0] - A[0]) + 2 * s * (B[0] - Q[0]), dz = 2 * t * (Q[1] - A[1]) + 2 * s * (B[1] - Q[1]), l = Math.hypot(dx, dz) || 1; return [x, z, dz / l, -dx / l]; };
   const at = (i, x) => {
@@ -135,16 +146,16 @@ function wallSkin(g, c, o, i, L, bulge, rows = 1, y1 = H) {
 }
 
 /** How deep inside its own roof each point of a cell is: 0 at an open edge, 1 or 2 inland. */
-const depthOf = (c, L) => { const n = CELLS[c].n; for (let i = 0; i < 4; i++) if (!filled(n[i], L)) return 1; return 2; };
+const depthOf = (c, L) => { const n = CELLS[c].n; for (let i = 0; i < 4; i++) if (!solid(n[i], L)) return 1; return 2; };
 /**
  * A roof (sign 1) or an underside (sign -1) that joins with its neighbours.
  * Height comes only from the depth field, so pieces from two cells always meet.
  */
 function roofLoop(c, o, L, over) {
   const D = depthOf(c.id, L), loop = [];
-  const cd = v => { if (isRim(v)) return 0; let s = 0; const a = GRID.around[v]; for (const k of a) { if (!filled(k, L)) return 0; s += depthOf(k, L); } return s / a.length; };
+  const cd = v => { if (isRim(v)) return 0; let s = 0; const a = GRID.around[v]; for (const k of a) { if (!solid(k, L)) return 0; s += depthOf(k, L); } return s / a.length; };
   for (let i = 0; i < 4; i++) {
-    const shared = !o.open[i], md = shared ? (D + depthOf(c.n[i], L)) / 2 : 0;
+    const shared = solid(c.n[i], L), md = shared ? (D + depthOf(c.n[i], L)) / 2 : 0;
     const a = shared ? cd(c.v[i]) : 0, b = shared ? cd(c.v[(i + 1) % 4]) : 0, xs = o.xs(i);
     xs.forEach((x, k) => { if (k < xs.length - 1) loop.push({ p: o.at(i, x), d: x <= 0.5 ? mix(a, md, x * 2) : mix(md, b, x * 2 - 1), z: shared ? 0 : over }); });
   }
@@ -170,7 +181,7 @@ function stairSheet(g, c, o, L, h, n, { over = 0.05, sign = 1, y = (L + 1) * H, 
     }
   }
 }
-const rimMemo = new Map();
+const rimMemo = new Map(); onPlot(() => rimMemo.clear());
 const isRim = v => { if (rimMemo.has(v)) return rimMemo.get(v); const cs = GRID.around[v]; const r = cs.some(k => { const c = CELLS[k], j = c.v.indexOf(v); return c.n[j] < 0 || c.n[(j + 3) % 4] < 0; }); rimMemo.set(v, r); return r; };
 /** Floor sheet of one cell, height from distance to the edges listed in low. */
 function floorSheet(g, c, height, rings = 3, soft = i => true, softV = v => true, smooth = true) {

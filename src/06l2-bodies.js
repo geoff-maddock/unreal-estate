@@ -1,0 +1,49 @@
+// ---------------------------------------------------------------- bodies
+// The damned are modelled, not assembled: each pose is a handful of bones wrapped
+// in one skin (a distance field, meshed once on a grid and kept). Townspeople
+// get a coarse mesh, the giants on the horizon a fine one with ribs and hands.
+const sminK = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+/** Meshes the zero of f inside a box. Returns flat lists of points and normals, three to a triangle. */
+function sculpt(f, lo, hi, h) {
+  const n = [0, 1, 2].map(k => Math.ceil((hi[k] - lo[k]) / h) + 1), [nx, ny, nz] = n, S = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k), V = new Int32Array(nx * ny * nz).fill(-1), P = [], out = { p: [], n: [] };
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) S[at(i, j, k)] = f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h);
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const c = []; let s = 0; for (let q = 0; q < 8; q++) { const v = S[at(i + (q & 1), j + (q >> 1 & 1), k + (q >> 2))]; c.push(v); if (v < 0) s++; } if (!s || s === 8) continue; let x = 0, y = 0, z = 0, m = 0; for (let q = 0; q < 8; q++) for (const b of [1, 2, 4]) if (!(q & b) && (c[q] < 0) !== (c[q | b] < 0)) { const t = c[q] / (c[q] - c[q | b]); x += (q & 1) + (b === 1 ? t : 0); y += (q >> 1 & 1) + (b === 2 ? t : 0); z += (q >> 2) + (b === 4 ? t : 0); m++; } V[at(i, j, k)] = P.length; P.push([lo[0] + (i + x / m) * h, lo[1] + (j + y / m) * h, lo[2] + (k + z / m) * h]); }
+  const e = h * 0.4, N_ = P.map(([x, y, z]) => { const a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l]; });
+  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; for (const q of flip ? [a, c, b, b, c, d] : [a, b, c, b, d, c]) { out.p.push(P[q]); out.n.push(N_[q]); } };
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const s = S[at(i, j, k)] < 0; if (s !== S[at(i + 1, j, k)] < 0) quad(V[at(i, j - 1, k - 1)], V[at(i, j, k - 1)], V[at(i, j - 1, k)], V[at(i, j, k)], !s); if (s !== S[at(i, j + 1, k)] < 0) quad(V[at(i - 1, j, k - 1)], V[at(i, j, k - 1)], V[at(i - 1, j, k)], V[at(i, j, k)], s); if (s !== S[at(i, j, k + 1)] < 0) quad(V[at(i - 1, j - 1, k)], V[at(i, j - 1, k)], V[at(i - 1, j, k)], V[at(i, j, k)], !s); }
+  return out;
+}
+const POSE = {
+  reach: { la: [[-0.2, 0.93, 0.07], [-0.15, 1.2, 0.12]], ra: [[0.21, 0.95, 0.04], [0.2, 1.16, 0.16]], h: [0.01, 0.95, -0.03], waist: 1 },
+  claw: { la: [[-0.18, 0.76, 0.2], [-0.16, 0.7, 0.42]], ra: [[0.2, 0.9, 0.14], [0.17, 0.95, 0.38]], c: [0, 0.76, 0.05], h: [0.01, 0.92, 0.09], waist: 1 },
+  wrists: { la: [[-0.13, 1.0, 0], [-0.03, 1.22, 0]], ra: [[0.13, 1.0, 0], [0.03, 1.22, 0]], ll: [[-0.05, 0.25, 0.03], [-0.04, -0.02, -0.03]], rl: [[0.06, 0.27, 0.0], [0.05, 0.0, -0.05]], h: [0.02, 0.9, 0.08] },
+  neck: { la: [[-0.13, 0.6, 0.0], [-0.12, 0.4, 0.03]], ra: [[0.13, 0.6, 0.01], [0.13, 0.4, 0.0]], ll: [[-0.05, 0.25, 0.01], [-0.05, 0.0, -0.04]], rl: [[0.05, 0.25, 0.02], [0.06, 0.0, -0.02]], h: [0.06, 0.91, 0.04] },
+  spread: { la: [[-0.29, 0.86, 0], [-0.5, 0.98, 0.0]], ra: [[0.29, 0.86, 0], [0.5, 0.98, 0.0]], ll: [[-0.15, 0.27, 0.02], [-0.25, 0.02, 0]], rl: [[0.15, 0.27, 0.02], [0.25, 0.02, 0]], h: [0.03, 0.91, 0.07] },
+  limp: { la: [[-0.2, 0.86, -0.13], [-0.22, 0.95, -0.38]], ra: [[0.2, 0.8, -0.14], [0.22, 0.83, -0.4]], ll: [[-0.09, 0.32, -0.02], [-0.11, 0.2, -0.27]], rl: [[0.09, 0.3, -0.04], [0.1, 0.22, -0.3]], c: [0, 0.77, -0.03], h: [0.01, 0.9, -0.12] },
+  prone: { la: [[-0.18, 0.9, 0.01], [-0.12, 1.13, 0]], ra: [[0.18, 0.66, 0.02], [0.2, 0.86, 0]], ll: [[-0.08, 0.26, 0], [-0.09, 0.01, 0]], rl: [[0.09, 0.27, 0.0], [0.07, 0.02, 0]], h: [0.03, 0.93, 0.01] },
+};
+const chestOf = J => J.c || [0, 0.77, 0], headOf = J => J.h || [0, 0.93, 0];
+/** The skin of a pose as a distance field. fine adds ribs, collarbones, knuckles and a sunken face. */
+function bodyField(J, fine) {
+  const C = chestOf(J), h = headOf(J), B = [], add = (a, b, r0, r1 = r0, k = 0.045) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; if (!fine) { r0 = Math.max(r0, 0.027); r1 = Math.max(r1, 0.027); } B.push([...a, ...d, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] + 1e-9, r0, r1 - r0, k]); }, up = (p, y, z = 0) => [p[0], p[1] + y, p[2] + z], sh = s => [C[0] + s * 0.112, C[1] + 0.035, C[2] - 0.004];
+  add([-0.04, 0.49, 0], [0.04, 0.49, 0], 0.062); add([0, J.waist ? 0.36 : 0.47, 0], [C[0] * 0.5, mix(0.5, C[1], 0.45), C[2] * 0.45 - 0.006], 0.066, 0.05); add([C[0] * 0.5, mix(0.5, C[1], 0.45), C[2] * 0.45 - 0.006], up(C, -0.045), 0.052, 0.08); add(up(C, -0.045), up(C, 0.0), 0.082, 0.078); add(sh(-1), sh(1), 0.042); add(up(C, 0.03), [mix(C[0], h[0], 0.75), mix(C[1], h[1], 0.75), mix(C[2], h[2], 0.75)], 0.038, 0.031, 0.05);
+  add(up(h, -0.012, 0.0), up(h, 0.028, -0.008), 0.05, 0.053, 0.03); add(up(h, -0.02, 0.012), up(h, -0.062, 0.03), 0.036, 0.023, 0.03);
+  for (const [s, a] of [[-1, J.la], [1, J.ra]]) { add(sh(s), a[0], 0.037, 0.026, 0.04); add(a[0], a[1], 0.029, 0.0175, 0.02); const [e, q] = a, d = [0, 1, 2].map(i => q[i] - e[i]), l = Math.hypot(...d) || 1, u = d.map(v => v / l); add(q, [0, 1, 2].map(i => q[i] + u[i] * 0.03), 0.021, 0.023, 0.02); if (fine) for (let i = 0; i < 4; i++) { const o = (i - 1.5) * 0.017, z = Math.abs(u[2]) > 0.8 ? [o, 0, 0] : [o * 0.8, 0, o * 0.6], p1 = [0, 1, 2].map(j => q[j] + u[j] * 0.045 + z[j]), p2 = [0, 1, 2].map(j => q[j] + u[j] * 0.088 + z[j] * 1.5), p3 = [p2[0] + u[0] * 0.018, p2[1] + u[1] * 0.018 - 0.01, p2[2] + u[2] * 0.018 + 0.028]; add(p1, p2, 0.0105, 0.009, 0.01); add(p2, p3, 0.009, 0.006, 0.006); } }
+  if (!J.waist) for (const [s, a] of [[-1, J.ll], [1, J.rl]]) { add([s * 0.052, 0.48, 0], a[0], 0.052, 0.034, 0.04); add(a[0], [mix(a[0][0], a[1][0], 0.3), mix(a[0][1], a[1][1], 0.3), mix(a[0][2], a[1][2], 0.3) - 0.008], 0.034, 0.035, 0.02); add(a[0], a[1], 0.033, 0.019, 0.02); add(a[1], [a[1][0], a[1][1] - 0.012, a[1][2] + 0.06], 0.02, 0.015, 0.02); }
+  if (fine) for (const s of [-1, 1]) { add([C[0] + s * 0.012, C[1] + 0.045, C[2] + 0.05], [C[0] + s * 0.105, C[1] + 0.06, C[2] + 0.012], 0.009, 0.01, 0.018); add([s * 0.055, 0.545, 0.038], [s * 0.03, 0.5, 0.058], 0.014, 0.01, 0.03); add([h[0] + s * 0.012, h[1] + 0.022, h[2] + 0.046], [h[0] + s * 0.04, h[1] + 0.014, h[2] + 0.03], 0.009, 0.008, 0.014); add([h[0] + s * 0.034, h[1] - 0.012, h[2] + 0.036], [h[0] + s * 0.04, h[1] - 0.05, h[2] + 0.01], 0.009, 0.007, 0.02); }
+  const hole = (x, y, z, X, Y, Z, a, b, c) => { const u = (x - X) / a, v = (y - Y) / b, w = (z - Z) / c; return (Math.sqrt(u * u + v * v + w * w) - 1) * Math.min(a, b, c); };
+  return (x, y, z) => { let d = 9; for (const b of B) { const X = x - b[0], Y = y - b[1], Z = z - b[2], t = clamp((X * b[3] + Y * b[4] + Z * b[5]) / b[6]), u = X - b[3] * t, v = Y - b[4] * t, w = Z - b[5] * t; d = sminK(d, Math.sqrt(u * u + v * v + w * w) - b[7] - b[8] * t, b[9]); }
+    d = -sminK(-d, hole(x, y, z, h[0], h[1] - 0.035, h[2] + 0.06, 0.019, fine ? 0.036 : 0.032, 0.04), 0.012);
+    if (fine) { for (const s of [-1, 1]) d = -sminK(-d, hole(x, y, z, h[0] + s * 0.024, h[1] + 0.004, h[2] + 0.062, 0.014, 0.01, 0.016), 0.02); const q = y - C[1], g = Math.exp(-((q + 0.03) ** 2) * 260) * Math.exp(-(((Math.abs(x - C[0]) - 0.055) / 0.05) ** 2)); d += 0.0055 * g * Math.sin((y - Math.abs(x - C[0]) * 0.55) * 190); d += 0.004 * Math.exp(-(x * x) * 6000) * (z < C[2] ? 1 : 0); } return d; };
+}
+const bodies = new Map();
+/** The mesh of a pose, made the first time it is asked for. */
+function bodyMesh(pose, fine) { const key = pose + (fine ? '+' : ''); if (!bodies.has(key)) { const J = POSE[pose], pts = [chestOf(J), headOf(J), [0, J.waist ? 0.4 : 0.5, 0], ...J.la, ...J.ra, ...(J.ll || []), ...(J.rl || [])], m = fine ? 0.13 : 0.1, lo = [0, 1, 2].map(k => Math.min(...pts.map(p => p[k])) - m), hi = [0, 1, 2].map(k => Math.max(...pts.map(p => p[k])) + m); bodies.set(key, { ...sculpt(bodyField(J, fine), lo, hi, fine ? 0.0165 : 0.045), h: headOf(J) }); } return bodies.get(key); }
+/** One of the damned, about a unit tall. Put g.M in place first. uvs is how big the pores are. */
+function damned(g, pose, col, r, mat = M_.SKIN, wound = 0.5, fine = false) {
+  const J = POSE[pose], C = chestOf(J), B = bodyMesh(pose, fine), h = B.h, M = g.M, R = i => rand(Math.floor(r * 1e5), i, 7), k = fine ? 5.5 : 1, D = [], skin = rgb(col), dark = [16, 4, 6]; g.paint(col, mat, r); if (fine) g.edge = false;
+  const V = M ? B.p.map((p, i) => { const n = B.n[i], a = M(p[0], p[1], p[2]), b = M(p[0] + n[0] * 0.01, p[1] + n[1] * 0.01, p[2] + n[2] * 0.01), l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1; return [a, [(b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l]]; }) : B.p.map((p, i) => [p, B.n[i]]);
+  for (let i = 0; i < V.length; i++) { const p = B.p[i], q = Math.hypot((p[0] - h[0]) / 0.021, (p[1] - h[1] + 0.035) / 0.036, (p[2] - h[2] - 0.05) / 0.03); g.col = q < 1.02 ? dark : skin; g.v(V[i][0], V[i][1], (p[0] + p[2]) * k, p[1] * k); } g.col = skin;
+  if (!fine) for (const a of [J.la, J.ra]) { const e = a[0], q = a[1], d = [q[0] - e[0], q[1] - e[1], q[2] - e[2]], l = Math.hypot(...d) || 1; for (const s of [-1, 0, 1]) g.tube([[q[0] + d[0] / l * 0.03, q[1] + d[1] / l * 0.03, q[2] + d[2] / l * 0.03], [q[0] + d[0] / l * 0.095 + s * 0.026, q[1] + d[1] / l * 0.095, q[2] + d[2] / l * 0.095 + s * 0.014]], t => 0.012 * (1 - 0.6 * t), 3); }
+  if (wound > R(1)) { g.paint(GORE, M_.BLOOD); g.ball(C[0] + (R(2) - 0.5) * 0.08, 0.64, C[2] + 0.047, 0.032, 6, 1.5); g.tube([[C[0], 0.62, C[2] + 0.066], [C[0] + 0.01, 0.5, 0.074], [0.03, J.waist ? 0.42 : 0.3, 0.05]], t => 0.014 * (1 - t) + 0.004, 4); }
+}

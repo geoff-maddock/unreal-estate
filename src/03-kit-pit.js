@@ -15,38 +15,35 @@ const PIT = {
   ],
   wall(g, k) {
     const { c, o, i, L, P, r } = k, len = onWall(g, c, o, i, L), w = len / 2;
-    g.paint(shade(P.wall, 0.92 + 0.16 * k.cr(1)), L === 0 ? M_.BASALT : M_.STONE, k.cr(2)); wallSkin(g, c, o, i, L);
+    g.paint(shade(P.wall, 0.92 + 0.16 * k.cr(1)), k.low ? M_.BASALT : M_.STONE, k.cr(2)); wallSkin(g, c, o, i, L);
     // ribs run up every seam, so walls of different cells read as one building
     g.paint(shade(P.wall, 0.72), M_.STONE);
-    const rib = L === 0 ? 0.1 : 0.055;
-    g.box(-w, -w + 0.075, 0, H, 0, rib, 0, L === 0 ? 0.45 : 0); g.box(w - 0.075, w, 0, H, 0, rib, 0, L === 0 ? 0.45 : 0);
-    if (L === 0) { g.box(-w, w, 0, 0.09, 0, 0.07, 0, 0.5); }
+    const rib = k.low ? 0.1 : 0.055;
+    g.box(-w, -w + 0.075, 0, H, 0, rib, 0, k.low ? 0.45 : 0); g.box(w - 0.075, w, 0, H, 0, rib, 0, k.low ? 0.45 : 0);
+    if (k.low) { g.box(-w, w, 0, 0.09, 0, 0.07, 0, 0.5); }
     g.paint(P.trim, M_.STONE); g.box(-w, w, H - 0.075, H - 0.015, 0, 0.06); g.box(-w, w, H - 0.11, H - 0.075, 0, 0.035);
-    if (k.top) for (let a = -2; a <= 2; a++) { g.paint(shade(P.roof, 1.25)); g.box(a * len / 5.4 - 0.025, a * len / 5.4 + 0.025, H - 0.02, H + 0.13 + (a % 2 ? 0 : 0.05), 0.03, 0.08, 0.95, 0.5); }
-    const door = L === 0 && (k.gnd === STREET || k.gnd === BRIDGE), q = r(1);
+    if (k.top) for (let a = -2; a <= 2; a++) { g.paint(shade(P.trim, .8), M_.BONE); g.box(a * len / 5.4 - 0.025, a * len / 5.4 + 0.025, H - 0.02, H + 0.13 + (a % 2 ? 0 : 0.05), 0.03, 0.08, 0.95, 0.5); }
+    if (k.plain) return offWall(g);
+    const door = k.low && (k.gnd === STREET || k.gnd === BRIDGE), q = r(1);
     if (door && r(0) < 0.75) {
       const a = lancet(0, 0.05, 0.3, 0.58);
       g.paint(P.trim, M_.STONE); g.hoop(a, grow(a, 0.06), 0, 0.09);
-      g.paint(P.glow, M_.WINDOW, 1).frame(-0.15, 0.05, 0.15, 0.63); g.slab(a, 0, 0.012, false);
-      g.paint('#e9dcc0'); for (let t = -2; t <= 2; t++) { g.box(t * 0.055 - 0.02, t * 0.055 + 0.02, 0.50 - Math.abs(t) * 0.05, 0.6 - Math.abs(t) * 0.05, 0.02, 0.06, 0, 0); }
+      g.paint(P.glow, M_.GLASS, 1).frame(-0.15, 0.05, 0.15, 0.63); g.slab(a, 0, 0.012, false);
+      g.paint('#e9dcc0', M_.BONE); for (let t = -2; t <= 2; t++) { g.box(t * 0.055 - 0.02, t * 0.055 + 0.02, 0.50 - Math.abs(t) * 0.05, 0.6 - Math.abs(t) * 0.05, 0.02, 0.06, 0, 0); }
       g.paint(shade(P.wall, 0.6), M_.STONE); g.box(-0.24, 0.24, 0, 0.05, 0, 0.2); g.box(-0.19, 0.19, 0.05, 0.09, 0, 0.12);
     } else if (q < 0.42) {
       const a = lancet(0, 0.17, 0.2, 0.47);
       g.paint(P.trim, M_.STONE); g.hoop(a, grow(a, 0.045), 0, 0.055);
-      g.paint(P.glow, M_.WINDOW, r(2)).frame(-0.1, 0.17, 0.1, 0.64); g.slab(a, 0, 0.01, false);
+      g.paint(P.glow, M_.GLASS, r(2)).frame(-0.1, 0.17, 0.1, 0.64); g.slab(a, 0, 0.01, false);
       g.paint('#1d1417'); g.box(-0.01, 0.01, 0.17, 0.6, 0.005, 0.03); g.box(-0.09, 0.09, 0.36, 0.38, 0.005, 0.03);
       g.paint(P.trim, M_.STONE); g.box(-0.16, 0.16, 0.12, 0.17, 0, 0.09);
     } else if (q < 0.62) {
-      for (const s of [-1, 1]) { const a = lancet(s * 0.13, 0.2, 0.13, 0.4); g.paint(P.trim, M_.STONE); g.hoop(a, grow(a, 0.03), 0, 0.045); g.paint(P.glow, M_.WINDOW, r(3 + s)).frame(s * 0.13 - 0.065, 0.2, s * 0.13 + 0.065, 0.6); g.slab(a, 0, 0.01, false); }
+      for (const s of [-1, 1]) { const a = lancet(s * 0.13, 0.2, 0.13, 0.4); g.paint(P.trim, M_.STONE); g.hoop(a, grow(a, 0.03), 0, 0.045); g.paint(P.glow, M_.GLASS, r(3 + s)).frame(s * 0.13 - 0.065, 0.2, s * 0.13 + 0.065, 0.6); g.slab(a, 0, 0.01, false); }
       g.paint(P.trim, M_.STONE); g.box(-0.23, 0.23, 0.15, 0.2, 0, 0.08);
     } else if (q < 0.76 && L > 0) { // rose window
       const a = ngon(0, 0.4, 0.17, 12); g.paint(P.trim, M_.STONE); g.hoop(a, ngon(0, 0.4, 0.225, 12), 0, 0.06);
-      g.paint(P.glow, M_.WINDOW, 1).frame(-0.17, 0.23, 0.17, 0.57); g.slab(a, 0, 0.01, false);
+      g.paint(P.glow, M_.GLASS, 1).frame(-0.17, 0.23, 0.17, 0.57); g.slab(a, 0, 0.01, false);
       g.paint('#1d1417'); for (let t = 0; t < 3; t++) g.slab(spin(rect(0, 0.39, 0.34, 0.02), t * Math.PI / 3), 0, 0.03, false);
-    } else if (q < 0.87) { // a face in the wall, or what is left of one
-      g.paint('#dfd0b0'); g.ball(0, 0.42, 0.02, 0.13, 8, 1.1); g.box(-0.07, 0.07, 0.22, 0.34, 0, 0.1);
-      g.paint(P.glow, M_.WINDOW, 1).frame(-0.09, 0.38, 0.09, 0.47); for (const s of [-1, 1]) g.slab(ngon(s * 0.052, 0.43, 0.032, 7), 0.1, 0.14);
-      g.paint(P.trim, M_.STONE); const a = lancet(0, 0.14, 0.32, 0.54); g.hoop(a, grow(a, 0.04), 0, 0.06);
     } else if (q < 0.94) { // cracked open
       g.paint(P.glow, M_.NEON, 0.2); g.slab([[-0.02, 0.1], [0.05, 0.22], [0.02, 0.34], [0.1, 0.5], [0.04, 0.68], [0.03, 0.48], [-0.05, 0.36], [0, 0.23]], 0, 0.012, false);
     }
@@ -70,13 +67,13 @@ const PIT = {
     if (o.open.filter(Boolean).length === 2 && k.cr(9) < 0.5) { const i = o.open.indexOf(true), e = c.e[i]; this.chimney(g, mix(c.x, e.mx, 0.5), y + 0.12, mix(c.z, e.mz, 0.5), P); }
   },
   spike(g, x, y, z, P, r) {
-    g.M = null; g.paint(P.trim); g.ball(x, y + 0.02, z, 0.06, 6);
+    g.M = null; g.paint(P.trim, M_.BONE); g.ball(x, y + 0.02, z, 0.06, 6);
     if (r < 0.45) for (const s of [-1, 1]) g.tube([[x, y, z], [x + s * 0.12, y + 0.06, z], [x + s * 0.17, y + 0.2, z], [x + s * 0.12, y + 0.34, z]], t => 0.04 * (1 - t) + 0.003, 5);
     else g.cone(x, y, z, 0.035, 0.42, 5);
   },
   chimney(g, x, y, z, P) { g.M = null; g.paint(shade(P.wall, 0.8), M_.STONE); g.cube(x, y, z, 0.16, 0.5, 0.16, 0.2); g.paint(P.glow, M_.NEON, 0.1); g.cube(x, y + 0.48, z, 0.09, 0.05, 0.09); },
   crown(g, x, y, z, P) {
-    g.M = null; g.paint(P.trim); g.ball(x, y, z, 0.13, 8);
+    g.M = null; g.paint(P.trim, M_.BONE); g.ball(x, y, z, 0.13, 8);
     for (let a = 0; a < 6; a++) { const t = a / 6 * TAU, u = Math.cos(t), v = Math.sin(t); g.tube([[x + u * 0.08, y, z + v * 0.08], [x + u * 0.32, y + 0.12, z + v * 0.32], [x + u * 0.4, y + 0.42, z + v * 0.4], [x + u * 0.27, y + 0.8, z + v * 0.27]], q => 0.055 * (1 - q) + 0.004, 5); }
     g.paint(P.glow, M_.NEON, 0.1); g.lathe(x, y + 0.72, z, [[0.2, 0], [0.24, 0.03], [0.28, 0], [0.24, -0.03], [0.2, 0]], 18); g.ball(x, y + 0.34, z, 0.11, 8, 1.5);
   },
@@ -98,7 +95,7 @@ const PIT = {
   scatter(g, c, r) {
     g.M = null;
     if (r(1) < 0.16) { const x = c.x + (r(2) - 0.5) * 0.4, z = c.z + (r(3) - 0.5) * 0.4; g.paint('#4a3636', M_.BASALT, r(4)); g.lathe(x, -0.03, z, [[0.17, 0], [0.13, 0.1 + r(5) * 0.2], [0.001, 0.2 + r(6) * 0.4]], 5, { smooth: false }); }
-    else if (r(1) < 0.2) { g.paint('#d9caa8'); g.tube([[c.x - 0.15, 0, c.z], [c.x - 0.13, 0.22, c.z + 0.02], [c.x + 0.02, 0.32, c.z + 0.04]], t => 0.03 * (1 - t) + 0.006); g.tube([[c.x + 0.04, 0, c.z - 0.1], [c.x + 0.05, 0.2, c.z - 0.08], [c.x + 0.18, 0.27, c.z - 0.06]], t => 0.03 * (1 - t) + 0.006); }
+    else if (r(1) < 0.2) { g.paint('#d9caa8', M_.BONE); g.tube([[c.x - 0.15, 0, c.z], [c.x - 0.13, 0.22, c.z + 0.02], [c.x + 0.02, 0.32, c.z + 0.04]], t => 0.03 * (1 - t) + 0.006); g.tube([[c.x + 0.04, 0, c.z - 0.1], [c.x + 0.05, 0.2, c.z - 0.08], [c.x + 0.18, 0.27, c.z - 0.06]], t => 0.03 * (1 - t) + 0.006); }
   },
   plant(g, x, z, r, c) {
     g.M = null;
@@ -109,7 +106,7 @@ const PIT = {
     else { g.paint('#a99e94', M_.STONE); g.place(x, 0, z, r(3) * 6); g.box(-0.07, 0.07, 0, 0.22, -0.025, 0.025); g.slab(ngon(0, 0.22, 0.07, 10), -0.025, 0.025); g.M = null; }
   },
   lamp(g, x, z) { g.M = null; g.paint('#231a1d'); g.tube([[x, 0, z], [x, 0.4, z], [x + 0.03, 0.52, z], [x + 0.12, 0.55, z]], 0.017, 5); g.paint('#ff8a2a', M_.NEON, 0.1); g.ball(x + 0.12, 0.47, z, 0.045, 6, 1.3); },
-  rail(g, len) { g.paint('#d3c1a0'); for (let t = 0; t < 5; t++) { const x = (t / 4 - 0.5) * len * 0.96; g.tube([[x, 0.05, -0.04], [x, 0.26, 0.03], [x, 0.4, -0.05]], q => 0.026 * (1 - q) + 0.006, 4); } },
+  rail(g, len) { g.paint('#d3c1a0', M_.BONE); for (let t = 0; t < 5; t++) { const x = (t / 4 - 0.5) * len * 0.96; g.tube([[x, 0.05, -0.04], [x, 0.26, 0.03], [x, 0.4, -0.05]], q => 0.026 * (1 - q) + 0.006, 4); } },
   court(g, c, r) {
     g.M = null; g.paint('#ff5a1c', M_.NEON, 0.15); g.ring(c.x, 0.03, c.z, 0.29, 0.325, 0.02, 24);
     for (let a = 0; a < 5; a++) { const p = t => [c.x + Math.cos(t / 5 * TAU) * 0.3, 0.045, c.z + Math.sin(t / 5 * TAU) * 0.3]; g.tube([p(a), p(a + 2)], 0.011, 3); }

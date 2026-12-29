@@ -13,14 +13,15 @@ const BLOOM = {
     { name: 'Milk', wall: '#ecdfc6', roof: '#d9708a', trim: '#ffffff', glow: '#6ad8ff' },
     { name: 'Ink', wall: '#4f6cc0', roof: '#2a2c78', trim: '#b8ccff', glow: '#ff8ad8' },
   ],
-  pore(g, x, y, r, P, rnd, lip = 0.3) { const z = swell(y / H); g.paint(P.trim, M_.SKIN, rnd); g.hoop(ngon(x, y, r, 12), ngon(x, y, r * (1 + lip), 12), z - 0.03, z + 0.045); g.paint(P.glow, M_.WINDOW, rnd).frame(x - r, y - r, x + r, y + r); const b = [ngon(x, y, r, 12).map(p => [...p, z]), ngon(x, y, r * 0.6, 12).map(p => [...p, z + r * 0.28]), ngon(x, y, 0.001, 12).map(p => [...p, z + r * 0.36])]; g.patch(b, [x, y, z - 0.6], { wrap: true, smooth: true }); },
+  pore(g, x, y, r, P, rnd, lip = 0.3) { const z = swell(y / H); g.paint(P.trim, M_.SKIN, rnd); g.hoop(ngon(x, y, r, 12), ngon(x, y, r * (1 + lip), 12), z - 0.03, z + 0.045); g.paint(P.glow, M_.PORE, rnd).frame(x - r, y - r, x + r, y + r); const b = [ngon(x, y, r, 12).map(p => [...p, z]), ngon(x, y, r * 0.6, 12).map(p => [...p, z + r * 0.28]), ngon(x, y, 0.001, 12).map(p => [...p, z + r * 0.36])]; g.patch(b, [x, y, z - 0.6], { wrap: true, smooth: true }); },
   wall(g, k) {
     const { c, o, i, L, P, r } = k, len = onWall(g, c, o, i, L), w = len / 2, base = shade(P.wall, 0.94 + 0.12 * k.cr(1));
-    g.paint(base, M_.SKIN, k.cr(2)); wallSkin(g, c, o, i, L, L === 0 ? t => swell(t) + 0.1 * Math.pow(1 - t, 3) : swell, 6);
+    g.paint(base, M_.SKIN, k.cr(2)); wallSkin(g, c, o, i, L, k.low ? t => swell(t) + 0.1 * Math.pow(1 - t, 3) : swell, 6);
     g.paint(P.trim, M_.SKIN, 0.2); { const xs = o.xs(i).map(x => (x - 0.5) * len); g.patch([[0, 0.0], [0.035, 0.035], [0.07, 0.0]].map(([y, z]) => xs.map(x => [x, H - 0.05 + y, z + 0.01])), [0, H, -0.5], { smooth: true }); }
+    if (k.plain) return offWall(g);
     const q = r(1), mid = !o.convex[i] && !o.convex[(i + 1) % 4];
-    if (L === 0 && (k.gnd === STREET || k.gnd === BRIDGE) && r(0) < 0.8) { // mouth
-      const a = ngon(0, 0.27, 0.17, 14, 0.25); g.paint(P.roof, M_.SKIN, 0.4); g.hoop(a, ngon(0, 0.27, 0.25, 14, 0.33), 0.02, 0.17); g.paint(P.glow, M_.WINDOW, 1).frame(-0.17, 0.02, 0.17, 0.52); g.slab(a, 0, 0.1, false);
+    if (k.low && (k.gnd === STREET || k.gnd === BRIDGE) && r(0) < 0.8) { // mouth
+      const a = ngon(0, 0.27, 0.17, 14, 0.25); g.paint(P.roof, M_.SKIN, 0.4); g.hoop(a, ngon(0, 0.27, 0.25, 14, 0.33), 0.02, 0.17); g.paint(P.glow, M_.PORE, 1).frame(-0.17, 0.02, 0.17, 0.52); g.slab(a, 0, 0.1, false);
       g.paint(P.trim, M_.SKIN, 0.3); for (let t = 0; t < 7; t++) { const b = t / 7 * TAU + 0.2, x = Math.cos(b) * 0.17, y = 0.27 + Math.sin(b) * 0.25; g.slab([[x - Math.sin(b) * 0.05, y + Math.cos(b) * 0.05], [x + Math.sin(b) * 0.05, y - Math.cos(b) * 0.05], [x * 0.42, 0.27 + (y - 0.27) * 0.42]], 0.09, 0.13); }
     } else if (q < 0.34) this.pore(g, 0, 0.42, 0.155, P, r(2));
     else if (q < 0.6) { this.pore(g, -0.12, 0.5, 0.1, P, r(2)); this.pore(g, 0.11, 0.55, 0.065, P, r(3)); this.pore(g, 0.07, 0.3, 0.085, P, r(4)); }
@@ -55,7 +56,7 @@ const BLOOM = {
     const n = 11, pts = Array.from({ length: n }, (_, t) => [mix(a[0], b[0], t / (n - 1)), a[1] - Math.sin(t / (n - 1) * Math.PI) * 0.3, mix(a[2], b[2], t / (n - 1))]);
     g.M = null; g.paint(P.wall, M_.SKIN, 0.2); g.tube(pts, t => 0.02 + 0.03 * Math.abs(t - 0.5) * 2, 5); for (let t = 2; t < 9; t += 2) { const l = 0.1 + 0.12 * rand(t, r * 99); g.paint(P.trim, M_.SKIN, 0.2); g.tube([pts[t], [pts[t][0], pts[t][1] - l, pts[t][2]]], 0.01, 3); g.paint(P.glow, M_.NEON, 0.3); g.ball(pts[t][0], pts[t][1] - l - 0.03, pts[t][2], 0.045, 6, 1.4); }
   },
-  groundCol: { bare: ['#b06a92', M_.DIRT], street: ['#e8c9a2', M_.SKIN], garden: ['#2f8f86', M_.TURF], bank: '#8a4a86', fluid: '#3fe0c0', cliff: '#7a3f78', kerb: '#ffd9c0', deck: '#d98a9a' },
+  groundCol: { bare: ['#b06a92', M_.DIRT], street: ['#d3a888', M_.SKIN], garden: ['#2f8f86', M_.TURF], bank: '#8a4a86', fluid: '#3fe0c0', cliff: '#7a3f78', kerb: '#ffd9c0', deck: '#d98a9a' },
   scatter(g, c, r) {
     g.M = null; const q = r(1), x = c.x + (r(2) - 0.5) * 0.4, z = c.z + (r(3) - 0.5) * 0.4;
     if (q < 0.12) { g.paint('#d98ab0', M_.DIRT); g.ball(x, 0, z, 0.13 + r(4) * 0.12, 7, 0.6); } else if (q < 0.22) { for (let t = 0; t < 3; t++) { const h = 0.12 + r(5 + t) * 0.22; g.paint('#ffd0a8', M_.SKIN, 0.3); g.tube([[x + t * 0.08, -0.02, z], [x + t * 0.1, h, z + t * 0.03]], 0.018, 4); g.paint('#8affea', M_.NEON, 0.3); g.ball(x + t * 0.1, h, z + t * 0.03, 0.032, 5); } }
@@ -69,7 +70,7 @@ const BLOOM = {
   lamp(g, x, z, r) { g.M = null; const h = 0.42 + r(1) * 0.12; g.paint('#ffd9c0', M_.SKIN, 0.2); g.tube([[x, 0, z], [x + 0.02, h * 0.6, z], [x - 0.05, h, z], [x - 0.1, h - 0.05, z]], t => 0.024 * (1 - t * 0.5), 5); g.paint('#ffe66a', M_.NEON, 0.3); g.ball(x - 0.1, h - 0.1, z, 0.055, 7); },
   rail(g, len) { g.paint('#ffd9c0', M_.SKIN, 0.2); g.tube([-1, -0.5, 0, 0.5, 1].map(t => [t * len / 2, 0.1 + 0.13 * (1 - t * t), -0.04]), 0.045, 6); },
   court(g, c, r) {
-    g.M = null; for (let a = 0; a < 5; a++) { const t = a / 5 * TAU, d = a ? 0.22 : 0, s = a ? 0.1 + r(a) * 0.04 : 0.17, x = c.x + Math.cos(t) * d, z = c.z + Math.sin(t) * d; g.paint('#ffd9c0', M_.SKIN, 0.4); g.lathe(x, 0, z, [[s * 1.3, 0], [s * 1.1, 0.06], [s * 0.8, 0.05]], 9); g.paint(a % 2 ? '#8affea' : '#ff9ad0', M_.WINDOW, 1).frame(-99, -99, 99, 99); g.ball(x, s * 1.3, z, s, 9, 1.45); }
+    g.M = null; for (let a = 0; a < 5; a++) { const t = a / 5 * TAU, d = a ? 0.22 : 0, s = a ? 0.1 + r(a) * 0.04 : 0.17, x = c.x + Math.cos(t) * d, z = c.z + Math.sin(t) * d; g.paint('#ffd9c0', M_.SKIN, 0.4); g.lathe(x, 0, z, [[s * 1.3, 0], [s * 1.1, 0.06], [s * 0.8, 0.05]], 9); g.paint(a % 2 ? '#8affea' : '#ff9ad0', M_.PORE, 1).frame(-99, -99, 99, 99); g.ball(x, s * 1.3, z, s, 9, 1.45); }
   },
   folk(g) { g.paint('#ffb45a', M_.SKIN, 0.3); for (const [u, v] of [[1, 1], [-1, 1], [0, -1.2]]) g.tube([[u * 0.03, 0.13, v * 0.03], [u * 0.08, 0.09, v * 0.07], [u * 0.08, 0, v * 0.075]], 0.012, 4); g.ball(0, 0.17, 0, 0.075, 8, 0.85); g.tube([[0, 0.2, 0], [0.02, 0.32, 0.02]], 0.012, 4); g.paint('#ffffff'); g.ball(0.02, 0.34, 0.03, 0.038, 7); g.paint('#1a1030'); g.ball(0.02, 0.34, 0.058, 0.018, 5); },
   flyer(g) { g.paint('#ff9ad0', M_.NEON, 0.3); g.lathe(0, 0, 0, [[0.09, -0.01], [0.13, 0.02], [0.1, 0.11], [0.001, 0.16]], 10); g.paint('#ffe3f2', M_.SKIN, 0.2); for (let a = 0; a < 5; a++) { const t = a / 5 * TAU; g.tube([[Math.cos(t) * 0.07, 0, Math.sin(t) * 0.07], [Math.cos(t + 0.5) * 0.08, -0.13, Math.sin(t + 0.5) * 0.08], [Math.cos(t) * 0.05, -0.28, Math.sin(t) * 0.05]], q => 0.013 * (1 - q) + 0.002, 4); } },
