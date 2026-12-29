@@ -78,6 +78,7 @@ function pokeable(px, py, slack = 1) {
   const test = (x, y, z, r, extra, make) => { const dx = x - ro.x, dy = y - ro.y, dz = z - ro.z, t = dx * rd.x + dy * rd.y + dz * rd.z; if (t < 0.1 || t > bt || t - r > wall + extra) return; const d = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - t * t)); if (d < r * slack) { bt = t; best = make; } };
   for (const p of pets) test(p.x, p.y + PETS[p.kind].h * 1.35, p.z, PETS[p.kind].r * 1.2, 0.3, () => pokePet(p));
   for (const f of folk) if (f.at && !f.gone) test(f.at[0], f.at[1] + 0.24, f.at[2], 0.2, 0.25, () => pokeFolk(f));
+  for (const q of trips) test(q.x, q.y + q.B.lift + q.B.h * H / 2, q.z, 0.72, 0.6, () => callHome(q)); if (h && h.c >= 0 && grown[h.c] && grown[h.c].trip && !best) return () => callHome(grown[h.c].trip);
   for (const q of traffic.cars) test(q.x, q.y, q.z, q.r, 0.3, () => pokeRide(q.v));
   for (const m of movers) if (h && h.c === m.c && h.L === m.L && h.face !== 'top') return () => pokeSecret(m);
   return best;

@@ -23,7 +23,7 @@ function around(c) { const o = {}; for (const n of c.ring) { if (n === c.id || n
 const yawTo = v => Math.atan2(v.x, v.z);
 const sideTags = c => c.n.map(tagOf);
 /** The liquid lying in a cell: the world's own, or what a kind has filled it with. */
-function fluidOf(id) { const F = kindOn(id), K = KITS[env].groundCol; return F && F.fluid ? F.fluid(CELLS[id]) : [K.fluid, M_.FLUID]; }
+function fluidOf(id) { const F = kindOn(id), K = KITS[env].groundCol; return F && F.fluid ? F.fluid(CELLS[id]) : [K.fluid, M_.FLUID, 0]; }
 /** Leaves a named oddity behind the first time two of these meet. */
 const meets_ = k => { if (env === 0) oddities.add('0' + k); };
 
@@ -128,6 +128,8 @@ FLOORS.push(
 function ventsOf(c) { const r = n => rand(c.id, n, 44), n = 2 + (r(1) < 0.5), a0 = r(2) * TAU; return Array.from({ length: n }, (_, i) => { const a = a0 + i / n * TAU, d = c.r * (0.3 + 0.18 * r(3 + i)); return [c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, 0.75 + 0.7 * r(7 + i)]; }); }
 const HELL = Object.fromEntries(FLOORS.slice(HELL0).map((f, i) => [f.id, HELL0 + i]));
 /** What the Pit remembers when two of these meet: a name, and how to get it. */
+/** Whether a kind of ground is one of the Pit's. */
+const hellish = k => !!FLOORS[k] && FLOORS[k].w === 0;
 const HELL_ODD = { boil: ['The Boiling Ford', 'River of blood beside fire or lava.'], redice: ['The Red Rink', 'The frozen lake beside blood.'], thaw: ['The Thaw', 'The frozen lake beside fire or lava.'], pitch: ['Pitchfire', 'Boiling pitch beside fire.'], gullet: ['One Throat', 'A maw with maws on three sides.'], fed: ['It Has Been Fed', 'A maw beside blood, pitch, ice or fire.'], washed: ['The Red Carpet', 'Road of the damned beside blood.'], racked: ['The Rack', 'A chain yard between two houses.'], cooked: ['Done', 'Living flesh beside fire.'], heart: ['It Has a Heart', 'Living flesh with more of itself on every side.'], snuffed: ['Cold Comfort', 'Burning tombs beside the frozen lake.'], brim: ['Last Orders', 'Burning tombs beside blood.'], torchwood: ['The Wood Remembers', 'Bleeding wood beside fire.'], drinks: ['Well Watered', 'Bleeding wood beside blood.'], torches: ['Street Lighting', 'A field of stakes beside fire.'], audience: ['A Captive Audience', 'A field of stakes in front of a house.'], baked: ['The Clay Oven', 'Mire beside fire.'] };
 
 // ---- more of them on the walls, off the roofs and in the prop box

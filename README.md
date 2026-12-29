@@ -63,7 +63,7 @@ The only images are 16 mix covers in `art/`, which go on billboards and are put 
 - **Plans (`11-town.js`)** are text: `UE1`, the world, the cells, then sections that start
   with a dot and a letter: `g` plot, `l` land, `d` props, `b` props from number 64 on, `p` looks, `x` secret pieces,
   `o` gateways, `f` kinds of floor, `k` kinds of house, `t` Gamma factions, `s` seed,
-  `m` mutation of a block (form plus eight times how far along), `n` name. Keep old plans readable: add sections, never change one.
+  `m` mutation of a block (form plus eight times how far along, plus 32 for one that keeps to itself), `n` name. Keep old plans readable: add sections, never change one.
 
 ## The other files
 
@@ -79,8 +79,13 @@ The only images are 16 mix covers in `art/`, which go on billboards and are put 
 | `06o-boards.js` | five signs that hold a picture: a mix cover, the mix playing now, or the player's own |
 | `09a-under.js` | what three of the plots stand on: a building, a sleeping animal, a folded sheet |
 | `06p-grow.js` | mutation: what a structure turns into for its size and make-up (`sizeUp`, `FORMS`), and the limbs, crowns and bends it grows |
+| `06q-kin.js` | mutated buildings and what is round them: feeding, joining up, what each form does to its neighbours |
+| `06r-grounds.js` | the ground brushes of Sprawl 2199 and Xenobloom, and the helpers all of them use. `FINDS` lists what they do to each other |
+| `06s-grounds.js` | the ground brushes of The Wrong Side and Gamma Zone. `GROUND` gives each brush's number by name |
 | `06n-hellscape.js` | what stands on The Pit's horizon |
 | `10f-hell.js` | the parts of hell that move: arms, flames, vents, hearts, and screams |
+| `10g-beasts.js` | the parts of mutated buildings that move |
+| `10h-stirring.js` | the parts of the ground brushes that move: one function for each in `WANT` |
 | `10e-show.js` | the plain backgrounds, and switches for citizens and for weather and effects |
 | `12b-mixes.js` | the soundtrack: Cutups mixes streamed from the web, beat and key found as they play |
 | `13b` to `13d` | walking, photo mode and watching, copying |
@@ -98,8 +103,9 @@ The only images are 16 mix covers in `art/`, which go on billboards and are put 
 | `13k-starts.js` | wild starting towns (`STARTS`), and taking a town to another world (`crossOver`) |
 
 To add a brush, push a row to `HOUSES` or `FLOORS`; plans store its number, so never reorder them.
-`PROPS` works the same way (128 fit in a plan, 69 are taken). A floor with `w: 0` only shows in the tray in
-The Pit, or with The Pit's pieces in hand. A floor with a `tag` is noticed by its neighbours.
+A floor's number is one character in a plan, so `FLOORS` can hold 64; 60 are taken.
+`PROPS` works the same way (128 fit in a plan, 69 are taken). A floor with a `w` only shows in the tray in
+that world, or with that world's pieces in hand. A floor with a `tag` is noticed by its neighbours.
 
 `tests/features.cjs <built html, absolute path> [groups]` checks each of these; the groups are the
 keys of `GROUPS`. Run a few groups at a time, side by side, to keep it quick.

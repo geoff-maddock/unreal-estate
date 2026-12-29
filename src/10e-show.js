@@ -16,12 +16,12 @@ function setFolk(on) { if (show.folk === on) return; show.folk = on; keep('show'
 function setFx(on) { if (show.fx === on) return; show.fx = on; keep('show', show); if (!on) clearSky(); applyShow(); }
 function drawShow() {
   $('backlist').innerHTML = BACKS.map(([n, d], i) => `<button role="radio" data-back="${i}" aria-checked="${i === show.back}"><b>${n}</b><span>${d}</span></button>`).join('');
-  for (const [id, n, on] of [['sw-folk', 'Citizens', show.folk && crowd.m[env] > 0], ['sw-fx', 'Weather and effects', show.fx], ['sw-road', 'Traffic', traffic.on]]) { $(id).setAttribute('aria-pressed', on); $(id).textContent = `${n}: ${on ? 'on' : 'off'}`; }
+  for (const [id, n, on] of [['sw-folk', 'Citizens', show.folk && crowd.m[env] > 0], ['sw-fx', 'Weather and effects', show.fx], ['sw-kin', 'Living buildings', kinOn], ['sw-road', 'Traffic', traffic.on]]) { $(id).setAttribute('aria-pressed', on); $(id).textContent = `${n}: ${on ? 'on' : 'off'}`; }
 }
 function wireShow() {
   $('showbtn').onclick = () => { openSheet('scenery'); drawShow(); }; $('backlist').onclick = e => { const b = e.target.closest('[data-back]'); if (b) { setBack(+b.dataset.back); drawShow(); } };
   // "on" has to mean somebody turns up, even where the scene chosen was nobody
   $('sw-folk').onclick = () => { const on = show.folk && crowd.m[env] > 0; if (on) setFolk(false); else { if (!crowd.m[env]) setCrowd(2); setFolk(true); } drawShow(); };
-  $('sw-fx').onclick = () => { setFx(!show.fx); drawShow(); }; $('sw-road').onclick = () => { setTraffic(!traffic.on); drawShow(); };
+  $('sw-fx').onclick = () => { setFx(!show.fx); drawShow(); }; $('sw-kin').onclick = () => { setKin(!kinOn); drawShow(); }; $('sw-road').onclick = () => { setTraffic(!traffic.on); drawShow(); };
   $('p-back').innerHTML = BACKS.map(([n], i) => `<option value="${i}">${i ? n + ' background' : 'World background'}</option>`).join(''); $('p-back').onchange = e => setBack(+e.target.value);
 }

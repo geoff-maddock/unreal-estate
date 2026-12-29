@@ -14,7 +14,8 @@ const FORMS = [null,
   { id: 'heart', name: 'Heart', text: 'There was a courtyard. Now there is something in it.' },
   { id: 'mount', name: 'Mountain', text: 'Big enough to have a summit, and to need holding up.' },
   { id: 'serpent', name: 'Serpent', text: 'Long and narrow. It has found its spine.' }];
-const BODY_MAX = 40, GENS = 3, formOf = m => m & 7, genOf = m => m >> 3;
+const BODY_MAX = 40, GENS = 3, formOf = m => m & 7, genOf = m => m >> 3 & 3, hushOf = m => m & 32;
+let carving = null;                 // while a walker is being lifted out of its cell: where its legs begin and end
 let grown; onPlot(() => { grown = new Array(N).fill(null); });
 const markOf = c => { for (const b of blocks[c]) if (b && b.m) return b.m; return 0; };
 const liftOf = c => c >= 0 && grown[c] ? grown[c].lift : 0;
@@ -47,7 +48,7 @@ function sizeUp(cells, extra) {
 // ---- bodies: brought up to date before anything is drawn again
 function findBodies() {
   const out = new Array(N).fill(null); for (let i = 0; i < N; i++) { const m = !out[i] && markOf(i); if (!m) continue;
-    const cells = flood([i], (a, b) => !out[b] && markOf(b) === m && joined(a, b), 200), B = sizeUp(cells); B.form = formOf(m); if (!FORMS[B.form]) continue; B.gen = clamp(genOf(m), 1, GENS); B.set = new Set(cells); B.G = Math.min(...cells.map(c => land[c])); B.top = Math.max(...cells.map(heightOf));
+    const cells = flood([i], (a, b) => !out[b] && markOf(b) === m && joined(a, b), 200), B = sizeUp(cells); B.form = formOf(m); if (!FORMS[B.form]) continue; B.gen = clamp(genOf(m), 1, GENS); B.set = new Set(cells); B.quiet = !!hushOf(m); B.born = Math.max(...cells.map(c => Math.min(...blocks[c].filter(b => b && b.m).map(b => b.b)))); B.G = Math.min(...cells.map(c => land[c])); B.top = Math.max(...cells.map(heightOf));
     const far = c => Math.hypot(CELLS[c].x - B.cx, CELLS[c].z - B.cz); B.root = cells.reduce((a, c) => far(c) < far(a) ? c : a); B.R = Math.max(...cells.map(far)) + 0.6; B.peak = cells.reduce((a, c) => heightOf(c) > heightOf(a) || heightOf(c) === heightOf(a) && far(c) < far(a) ? c : a);
     // something with a house leaning on it cannot get up
     B.lift = B.form === 1 && cells.every(c => CELLS[c].n.every(n => n < 0 || B.set.has(n) || !joined(c, n))) ? [0.5, 0.8, 1.1][B.gen - 1] : 0;
@@ -56,7 +57,7 @@ function findBodies() {
 }
 function stepBodies() {
   const was = grown; grown = findBodies(); const hit = new Set(); for (let i = 0; i < N; i++) { const a = was[i], b = grown[i]; if ((a && a.sig) !== (b && b.sig)) hit.add(i); }
-  hit.forEach(i => CELLS[i].ring2.forEach(n => dirty.add(n)));
+  hit.forEach(i => CELLS[i].ring2.forEach(n => dirty.add(n))); keepTrips(); planWards(now()).forEach(i => dirty.add(i));
 }
 
 // ---- the shape of it. Walls, windows and roofs all move together, and whatever
@@ -165,8 +166,8 @@ const GROW = [null,
   (g, B, A, D, r) => { // legs, and a way down for whoever lives there
     if (!B.lift) return; const two_ = B.n === 1 && A.e !== 2 && A.e !== 1 && r(1) < 0.55, n = two_ ? 2 : Math.min(8, B.n * 2 + 2), a0 = two_ ? facing(B.root, land[B.root]) + Math.PI : r(2) * TAU, y0 = B.G * H, th = 0.075 + 0.012 * B.gen;
     for (let i = 0; i < n; i++) { const a = two_ ? -a0 + Math.PI + (i ? Math.PI : 0) : a0 + (i + 0.25 * (r(5 + i) - 0.5)) / n * TAU, q = i % 2 && D ? D : A, R = reach_(B, a); let F = R + (two_ ? 0.02 : 0.34 + 0.12 * B.gen); const u = Math.cos(a), v = Math.sin(a), way = two_ ? [Math.sin(a0) * -1, Math.cos(a0) * -1] : [u, v]; for (let k = 0; k < 4; k++) { const c = cellAt(B.cx + u * F, B.cz + v * F); if (c >= 0 && (B.set.has(c) || !blocks[c].some(Boolean))) break; F -= 0.16; }
-      const s = two_ && i ? 0.16 : 0, fx = B.cx + u * F + way[0] * (two_ ? 0.06 + s : 0), fz = B.cz + v * F + way[1] * (two_ ? 0.06 + s : 0), gy = feetY(fx, fz), hip = [B.cx + u * R * 0.62, y0 + B.lift + 0.06, B.cz + v * R * 0.62], knee = two_ ? [B.cx + u * R * 0.8 - way[0] * 0.34, y0 + B.lift * 0.6, B.cz + v * R * 0.8 - way[1] * 0.34] : [B.cx + u * (F * 0.98), y0 + B.lift * 0.86 + 0.2, B.cz + v * (F * 0.98)];
-      limb(g, q.e, q.P, [hip, knee, [mix(knee[0], fx, 0.8), mix(knee[1], gy, 0.62), mix(knee[2], fz, 0.8)], [fx, gy + 0.1, fz]], th * 1.25, th * 0.8, k => r(k + i * 50), 9); footOf(g, q.e, q.P, fx, gy, fz, Math.atan2(way[0], way[1]), 0.85 + 0.1 * B.gen); }
+      const s = two_ && i ? 0.16 : 0, fx = B.cx + u * F + way[0] * (two_ ? 0.06 + s : 0), fz = B.cz + v * F + way[1] * (two_ ? 0.06 + s : 0), gy = feetY(fx, fz), from = g.p.length / 3, hip = [B.cx + u * R * 0.62, y0 + B.lift + 0.06, B.cz + v * R * 0.62], knee = two_ ? [B.cx + u * R * 0.8 - way[0] * 0.34, y0 + B.lift * 0.6, B.cz + v * R * 0.8 - way[1] * 0.34] : [B.cx + u * (F * 0.98), y0 + B.lift * 0.86 + 0.2, B.cz + v * (F * 0.98)];
+      limb(g, q.e, q.P, [hip, knee, [mix(knee[0], fx, 0.8), mix(knee[1], gy, 0.62), mix(knee[2], fz, 0.8)], [fx, gy + 0.1, fz]], th * 1.25, th * 0.8, k => r(k + i * 50), 9); footOf(g, q.e, q.P, fx, gy, fz, Math.atan2(way[0], way[1]), 0.85 + 0.1 * B.gen); if (carving) carving.legs.push([from, g.p.length / 3, hip, [fx, gy, fz]]); }
     const f = facing(B.root, land[B.root]), dx = Math.sin(f), dz = Math.cos(f), R = reach_(B, Math.atan2(dz, dx)), X = B.cx + dx * (R + 0.03), Z = B.cz + dz * (R + 0.03), gy = feetY(X, Z), top = y0 + B.lift + 0.05, m = Math.max(3, Math.round((top - gy) / 0.13)); g.M = null; g.paint(IRON[A.e], M_.PANEL); for (const s of [-1, 1]) g.tube([[X - dz * 0.1 * s, top, Z + dx * 0.1 * s], [X + dx * 0.09 - dz * 0.11 * s, mix(top, gy, 0.5), Z + dz * 0.09 + dx * 0.11 * s], [X + dx * 0.05 - dz * 0.12 * s, gy + 0.01, Z + dz * 0.05 + dx * 0.12 * s]], 0.011, 4); g.paint(BARK[A.e], M_.PLANK); for (let i = 0; i < m; i++) { const t = (i + 0.5) / m, o = 0.09 * Math.sin(t * 2.6); g.place(X + dx * o, mix(top, gy, t), Z + dz * o, f); g.cube(0, 0, 0, 0.23, 0.022, 0.045); } g.M = null; },
   (g, B, A, D, r) => { // something winding up the outside, and a crown
     const Y1 = B.top * H, y0 = B.G * H, c = CELLS[B.peak], q = D || A, turns = 0.8 + 0.45 * B.gen, n = 20 + 5 * B.gen, a0 = r(1) * TAU, pts = [], S = 0.95 + 0.17 * B.gen; for (let i = 0; i <= 11; i++) { const t = i / 11, a = a0 + t * turns * TAU, here = B.cells.filter(k => heightOf(k) * H > y0 + t * (Y1 - y0) - 0.2), R = here.length ? reach_({ ...B, cells: here }, a) : 0.6; pts.push([B.cx + Math.cos(a) * (R + 0.12 - 0.08 * t), y0 + 0.02 + t * (Y1 - y0 - 0.1), B.cz + Math.sin(a) * (R + 0.12 - 0.08 * t)]); }

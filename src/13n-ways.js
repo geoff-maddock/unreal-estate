@@ -36,14 +36,14 @@ function transform(cells) {
 }
 /** Lets a structure grow. Needs an open stroke. Returns the form it took. */
 function mutate(cells, laid) {
-  const B = sizeUp(cells), R = Math.random, was = Math.max(0, ...cells.map(markOf)), gen = Math.min(GENS, genOf(was) + 1), add = [], tall = c => heightOf(c), top_ = c => { const col = blocks[c].filter(b => b && b.x === undefined); return col[col.length - 1]; }; if (!B.pieces || !B.mix.length) return 0;
+  const B = sizeUp(cells), R = Math.random, was = cells.map(markOf).reduce((a, b) => genOf(b) > genOf(a) ? b : a, 0), gen = Math.min(GENS, genOf(was) + 1), add = [], tall = c => heightOf(c), top_ = c => { const col = blocks[c].filter(b => b && b.x === undefined); return col[col.length - 1]; }; if (!B.pieces || !B.mix.length) return 0;
   // what is in it spreads through it. The ground floor stays as it was, so it is still the same house
   const look_ = [...partsOf(cells)]; for (const [c, L, b] of look_) { if (L <= land[c] || laid && laid.c === c && laid.L === L) continue; const by = [blocks[c][L - 1], blocks[c][L + 1], ...CELLS[c].n.map(n => n >= 0 && blocks[n][L])].filter(q => q && q.x === undefined && (styleOf(q) !== styleOf(b) || q.c !== b.c || q.k !== b.k)); if (!by.length || R() > 0.34) continue; const q = by[Math.floor(R() * by.length)], y = { ...b, s: q.s, c: q.c }; delete y.t; delete y.k; if (q.t) y.t = q.t; if (q.k) y.k = q.k; if (y.s !== b.s) delete y.p; setAt(c, L, y); }
   const grow_ = (c, L, b) => { if (L < MAXL && b && !filled(c, L)) { const y = { ...newBlock(b.s, b.c), ...(b.t ? { t: b.t } : {}), ...(b.k ? { k: b.k } : {}) }; setAt(c, L, y); add.push(c); } }, far = c => Math.hypot(CELLS[c].x - B.cx, CELLS[c].z - B.cz), in_ = new Set(cells);
   if (B.form === 2 || B.form === 6) { const c = cells.reduce((a, b) => tall(b) - far(b) * (B.form === 6 ? 1.4 : 0.1) > tall(a) - far(a) * (B.form === 6 ? 1.4 : 0.1) ? b : a), up = B.form === 6 ? 2 : 1; for (let i = 0; i < up; i++) grow_(c, tall(c), top_(c)); if (B.form === 6) CELLS[c].n.forEach(n => { if (in_.has(n) && tall(n) < tall(c) - 1 && R() < 0.75) grow_(n, tall(n), top_(n)); }); }
   if (B.form === 4) { let left = 1 + gen; for (const c of [...cells].sort(() => R() - 0.5)) for (const n of CELLS[c].n) { const L = tall(c) - 1; if (!left || n < 0 || L <= land[c] || blocks[n].some(Boolean) || in_.has(n) || land[n] >= L || CELLS[n].n.some(m => m >= 0 && !in_.has(m) && blocks[m].some(Boolean))) continue; grow_(n, L, top_(c)); in_.add(n); left--; } }
   if (B.form === 7) { const u = c => (CELLS[c].x - B.cx) * Math.cos(B.a) + (CELLS[c].z - B.cz) * Math.sin(B.a), m = [...cells].sort((a, b) => u(a) - u(b)); m.forEach((c, i) => { if (i % 4 === 2 && tall(c) - land[c] < 5 && (gen === 1 || R() < 0.4)) grow_(c, tall(c), top_(c)); }); }
-  const all = [...new Set([...cells, ...add])], m = B.form + gen * 8; for (const [c, L, b] of partsOf(all)) setAt(c, L, { ...b, m, b: ripple(cells, c, L) });
+  const all = [...new Set([...cells, ...add])], m = B.form + gen * 8 + hushOf(was); for (const [c, L, b] of partsOf(all)) setAt(c, L, { ...b, m, b: ripple(cells, c, L) });
   const F = FORMS[B.form], P = inksOf(B.mix[0]); [0, 1, 5, 6, 10, 13].forEach((k, i) => note(k, { len: 0.9, when: i * 0.09, vol: 0.1 })); for (const c of all.slice(0, 8)) burst(CELLS[c].x, (land[c] + 1) * H, CELLS[c].z, i_(c) ? P.glow : P.trim, 8, 1.6);
   const again = formOf(was) === B.form; toast(again ? genOf(was) >= GENS ? `Still a ${F.name}` : `${F.name}, further along` : `It is a ${F.name} now`, again && genOf(was) >= GENS ? 'It has gone as far as it goes. The pieces keep shuffling.' : `${F.text} It is ${madeOf(B)}.`); return B.form;
 }
@@ -54,7 +54,7 @@ function settleDown(cells) { let n = 0; for (const [c, L, b] of partsOf(cells)) 
 function applyWay(cells, laid) { const w = wayNow(); if (w === 'turn') transform(cells); if (w === 'mutate') mutate(cells, laid); }
 function finishWay() { const a = wayAt; wayAt = null; if (a && stroke && wayNow() !== 'as') applyWay(structureOf(a.c), a); }
 /** A piece added to something that is standing up is carried with it. */
-function hitchOn(c, L, b) { if (b.m) return b; for (const n of [c, ...CELLS[c].n]) if (n >= 0 && grown[n] && grown[n].lift && (n === c || blocks[n][L])) return { ...b, m: grown[n].gen * 8 + 1 }; return b; }
+function hitchOn(c, L, b) { if (b.m) return b; for (const n of [c, ...CELLS[c].n]) if (n >= 0 && grown[n] && grown[n].lift && (n === c || blocks[n][L])) return { ...b, m: markOf(n) }; return b; }
 
 // ---- the outline round everything that would change, and a word on what would happen
 const lines_ = () => { const l = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false })); l.frustumCulled = false; l.visible = false; l.renderOrder = 5; scene.add(l); return l; };

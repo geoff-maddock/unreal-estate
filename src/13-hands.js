@@ -15,18 +15,18 @@ function rayFrom(px, py) { ndc.set(px / W * 2 - 1, 1 - py / HH * 2, 0.5).unproje
 function pick(px, py) {
   rayFrom(px, py); let best = null, bt = 1e9;
   for (const c of CELLS) {
-    const G = land[c.id], up = liftOf(c.id), top = topOf(c.id) * H + up; let t0 = 0, t1 = 1e9, side = -1;
+    const out = grown[c.id] && grown[c.id].trip, G = land[c.id], up = out ? 0 : liftOf(c.id), top = out ? G * H : topOf(c.id) * H + up; let t0 = 0, t1 = 1e9, side = -1;
     for (let i = 0; i < 4 && t0 < t1; i++) { const e = c.e[i], dn = rd.x * e.nx + rd.z * e.nz, d = (e.mx - ro.x) * e.nx + (e.mz - ro.z) * e.nz; if (Math.abs(dn) < 1e-9) { if (d < 0) t1 = -1; } else { const t = d / dn; if (dn < 0) { if (t > t0) { t0 = t; side = i; } } else if (t < t1) t1 = t; } }
     if (t0 >= t1 || t0 >= bt) continue;
     const gt = (G * H - ro.y) / rd.y; if (rd.y < 0 && gt >= t0 && gt <= t1 && gt < bt && !up) { bt = gt; best = { c: c.id, L: -1, face: 'floor', t: gt }; }
     if (!top) continue; if (G && side >= 0) { const y = ro.y + rd.y * t0; if (y < G * H && y > 0 && t0 < bt) { bt = t0; best = { c: c.id, L: Math.floor(y / H), t: t0, face: side, earth: true }; } }
-    for (let L = 0; L < blocks[c.id].length; L++) if (blocks[c.id][L]) { const a = (L * H + up - ro.y) / rd.y, b = ((L + 1) * H + up - ro.y) / rd.y, lo = Math.min(a, b), hi = Math.max(a, b), en = Math.max(lo, t0), ex = Math.min(hi, t1); if (en < ex && en < bt) { bt = en; best = { c: c.id, L, t: en, face: en === t0 && en > lo ? side : rd.y < 0 ? 'top' : 'under' }; } }
+    if (!out) for (let L = 0; L < blocks[c.id].length; L++) if (blocks[c.id][L]) { const a = (L * H + up - ro.y) / rd.y, b = ((L + 1) * H + up - ro.y) / rd.y, lo = Math.min(a, b), hi = Math.max(a, b), en = Math.max(lo, t0), ex = Math.min(hi, t1); if (en < ex && en < bt) { bt = en; best = { c: c.id, L, t: en, face: en === t0 && en > lo ? side : rd.y < 0 ? 'top' : 'under' }; } }
   }
   return best;
 }
 /** Where the current tool would act for a hit. */
 function aim(h) {
-  if (!h || tool === 'prop' || tool === 'copy') return null; if (tool === 'land') { const to = shapeGoal(h.c); return to === land[h.c] && shaping !== 'level' ? null : { c: h.c, L: -1, to }; } if (h.earth && tool !== 'build' && tool !== 'secret') return null; const f = TOOLS[tool];
+  if (!h || tool === 'prop' || tool === 'copy' || grown[h.c] && grown[h.c].trip) return null; if (tool === 'land') { const to = shapeGoal(h.c); return to === land[h.c] && shaping !== 'level' ? null : { c: h.c, L: -1, to }; } if (h.earth && tool !== 'build' && tool !== 'secret') return null; const f = TOOLS[tool];
   if (tool === 'build' || tool === 'secret') { if (h.face === 'floor') return { c: h.c, L: land[h.c] }; if (h.face === 'top') return h.L + 1 < MAXL ? { c: h.c, L: h.L + 1 } : null; if (h.face === 'under') return h.L > land[h.c] ? { c: h.c, L: h.L - 1 } : null; const n = CELLS[h.c].n[h.face]; return n >= 0 && !filled(n, h.L) ? { c: n, L: h.L } : null; }
   if (tool === 'swap') return h.face === 'floor' || h.face === 'under' || blocks[h.c][h.L].x !== undefined ? null : { c: h.c, L: h.L, face: h.face === 'top' ? 4 : h.face };
   if (tool === 'repaint') return h.face === 'floor' ? null : { c: h.c, L: h.L };

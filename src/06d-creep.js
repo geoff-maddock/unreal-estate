@@ -11,11 +11,14 @@ const reachOf = (c, t) => { let b0 = 1e9; for (const b of blocks[c]) if (b && b.
 function spread(t) {
   const K = new Int8Array(N).fill(-1), S = new Float32Array(N), nb = [];
   if (creepOn) for (const c of CELLS) { const b = blocks[c.id].find(x => x && x.s !== env); if (!b || t < b.b) continue; const R = reachOf(c.id, t); if (b.s === 3) nb.push([c.x, c.z, R / REACH, 0, 0]); for (const o of CELLS) { const d = Math.hypot(o.x - c.x, o.z - c.z); if (d > R) continue; const s = 1 - d / (REACH + 0.6); if (s > S[o.id]) { S[o.id] = s; K[o.id] = b.s; } } }
+  // a loose spire draws everything round it towards itself
+  for (const B of beasts) if (B.form === 2 && B.stage > 0) nb.push([B.cx, B.cz, Math.ceil(B.stage / 2) * 2 / KIN_STEPS * (0.45 + 0.18 * B.gen), 1, B.G * H]);
   const out = spreadMoods(t, nb).concat(claim()); const moved = nb.length !== bends.length || nb.some((q, i) => q.some((v, j) => v !== bends[i][j])); for (let i = 0; i < N; i++) { if (K[i] !== creepK[i] || Math.abs(S[i] - creepS[i]) > 0.02 || moved && (K[i] === 3 || creepK[i] === 3)) out.push(i); creepK[i] = K[i]; creepS[i] = S[i]; }
   if (moved) { const near = q => c => Math.hypot(c.x - q[0], c.z - q[1]) < REACH + 1.6; for (const q of [...bends, ...nb]) CELLS.filter(near(q)).forEach(c => out.push(c.id)); } bends = nb; return [...new Set(out)];
 }
-let creepAt = 0;
-function stepCreep(t) { if (t < creepAt) return; creepAt = t + 1; const ch = spread(t); for (const i of ch) dirty.add(i); }
+let creepAt = 0, later = []; onPlot(() => { later = []; });   // cells that can wait a few frames, so a big change does not hold up the picture
+function stepCreep(t) { if (t < creepAt) return; creepAt = t + 1; const ch = kinTurn(t).concat(spread(t)); if (ch.length < 36) for (const i of ch) dirty.add(i); else later = [...new Set([...later, ...ch])].sort((a, b) => sectorOf[a] - sectorOf[b]); if (ch.length) survey.due = true; }
+const catchUp = (n = 20) => { if (!dirty.size) later.splice(0, n).forEach(i => dirty.add(i)); };
 /** How strongly a point is bent, smooth across cells so walls never tear. */
 function bendAt(x, z) { let s = 0; for (const q of bends) { if (q[3]) continue; const d = Math.hypot(x - q[0], z - q[1]) / (REACH + 0.8); if (d < 1) s = Math.max(s, q[2] * (1 - d * d) ** 2); } return s; }
 /** How far a point is drawn towards whatever leans things in. Dies away at the middle and at the rim. */

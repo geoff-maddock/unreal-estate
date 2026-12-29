@@ -7,7 +7,7 @@ const picked = { build: 0, repaint: -1, street: 0, liquid: 0, garden: 0 };
 let wideOn = false, trayOpen = kept('tray', innerHeight > 440);
 const FLOOR_TOOL = { [STREET]: 'street', [LIQUID]: 'liquid', [GARDEN]: 'garden' };
 /** The kinds a tool can use, as [number, kind]. */
-const kindsFor = t => t === 'build' || t === 'repaint' ? HOUSES.map((h, i) => [i, h]).slice(1) : FLOORS.map((f, i) => [i, f]).slice(1).filter(([, f]) => f.f === TOOLS[t] && (f.w === undefined || f.w === env || f.w === kit)).sort((a, b) => env === 0 ? (b[1].w === 0) - (a[1].w === 0) : 0);
+const kindsFor = t => t === 'build' || t === 'repaint' ? HOUSES.map((h, i) => [i, h]).slice(1) : FLOORS.map((f, i) => [i, f]).slice(1).filter(([, f]) => f.f === TOOLS[t] && (f.w === undefined || f.w === env || f.w === kit)).sort((a, b) => (b[1].w === env) - (a[1].w === env));
 const hasKinds = t => t in picked;
 /** The kind in hand for a tool, if it is still one that can be used. */
 const kindIn = t => { const k = picked[t]; if (k <= 0) return k; const K = t === 'build' || t === 'repaint' ? HOUSES[k] : FLOORS[k]; return K && (K.f === undefined || K.f === TOOLS[t]) && isOpen(K) ? k : 0; };
@@ -42,12 +42,12 @@ function stepClock(dt) { if (performance.now() - touchedAt > 60000) return; life
 // ---- pictures of kinds
 /** Runs something on an empty plot, then puts the town back as it was. */
 function onBareGround(f) {
-  const was = [grown, ground, blocks, floor, court, land, stairs, kinds, moodK, moodS, creepK, creepS, turf, bends, gBorn, oddities, fires], ps = new Map(propsOn); grown = new Array(N).fill(null); ground = new Uint8Array(N); blocks = Array.from({ length: N }, () => []); floor = new Uint8Array(N); court = new Uint8Array(N); land = new Uint8Array(N); stairs = new Int8Array(N).fill(-1); kinds = new Uint8Array(N); moodK = new Array(N).fill(null); moodS = new Float32Array(N); creepK = new Int8Array(N).fill(-1); creepS = new Float32Array(N); turf = new Uint8Array(N); bends = []; gBorn = new Float32Array(N).fill(-99); oddities = new Set(); fires = []; propsOn.clear(); const M = new Map(merged); merged.clear();
-  try { return f(); } finally { [grown, ground, blocks, floor, court, land, stairs, kinds, moodK, moodS, creepK, creepS, turf, bends, gBorn, oddities, fires] = was; ps.forEach((v, k) => propsOn.set(k, v)); M.forEach((v, k) => merged.set(k, v)); }
+  const was = [wards, grown, ground, blocks, floor, court, land, stairs, kinds, moodK, moodS, creepK, creepS, turf, bends, gBorn, oddities, fires], ps = new Map(propsOn); wards = new Array(N).fill(null); grown = new Array(N).fill(null); ground = new Uint8Array(N); blocks = Array.from({ length: N }, () => []); floor = new Uint8Array(N); court = new Uint8Array(N); land = new Uint8Array(N); stairs = new Int8Array(N).fill(-1); kinds = new Uint8Array(N); moodK = new Array(N).fill(null); moodS = new Float32Array(N); creepK = new Int8Array(N).fill(-1); creepS = new Float32Array(N); turf = new Uint8Array(N); bends = []; gBorn = new Float32Array(N).fill(-99); oddities = new Set(); fires = []; propsOn.clear(); const M = new Map(merged); merged.clear();
+  try { return f(); } finally { [wards, grown, ground, blocks, floor, court, land, stairs, kinds, moodK, moodS, creepK, creepS, turf, bends, gBorn, oddities, fires] = was; ps.forEach((v, k) => propsOn.set(k, v)); M.forEach((v, k) => merged.set(k, v)); }
 }
 const middle = () => CELLS.reduce((a, c) => c.x * c.x + c.z * c.z < a.x * a.x + a.z * a.z ? c : a).id;
 const houseThumb = (k, s = kit, t = s === 4 ? tribe : 0) => thumb(`h${k}.${s}.${t}`, () => onBareGround(() => { const c = middle(); for (let L = 0; L < 2; L++) blocks[c].push({ s, c: 1, q: 1, b: -99, ...(k ? { k } : {}), ...(t ? { t } : {}) }); return buildCell(c); }), null, 128);
-const floorThumb = (f, k) => thumb(`f${f}.${k}.${env}`, () => onBareGround(() => { const c = middle(); ground[c] = floor[c] = f; kinds[c] = k; CELLS[c].n.forEach(n => { if (n >= 0) ground[n] = floor[n] = f === LIQUID ? LIQUID : BARE; }); return buildCell(c); }), null, 128);
+const floorThumb = (f, k) => thumb(`f${f}.${k}.${env}`, () => onBareGround(() => { picturing = true; const c = middle(); ground[c] = floor[c] = f; kinds[c] = k; CELLS[c].n.forEach(n => { if (n >= 0) ground[n] = floor[n] = f === LIQUID ? LIQUID : BARE; }); try { return buildCell(c); } finally { picturing = false; } }), null, 128);
 /** The tray of a tool that has kinds. */
 function kindTray(t) {
   const house = t === 'build' || t === 'repaint', now_ = kindIn(t), pic = k => house ? houseThumb(k) : floorThumb(TOOLS[t], k), one = (k, name, img, K) => { const shut = K && !isOpen(K); return `<button class="kind${shut ? ' shut' : ''}" data-pick="${k}" aria-pressed="${k === now_}" title="${K ? K.text + (shut ? ' Opens with ' + howTo(K) + '.' : '') : name}"><img alt="" src="${img}"><span>${name}</span></button>`; };

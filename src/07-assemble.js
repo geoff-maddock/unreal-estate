@@ -5,17 +5,17 @@ let oddities = new Set();          // discoveries found while building the last 
 const TOWN_HOOKS = plotHooks.length; // the hooks so far only make empty lists, so they can be run for a grid that is not the town's
 /** Builds something on another grid with all the rules of a town, then puts the town back as it was. Hand it a place it gave you before to carry on there. */
 function elsewhere(g, half, f, place) {
-  const look = () => [GRID, CELLS, N, PLOT, PLOT_R, HALF, SPAN, grown, ground, blocks, gBorn, gSeq, floor, court, land, stairs, creepK, creepS, bends, nextSide, prevSide, merged, props, kinds, moodK, moodS, turf, oddities, fires, cellGeo, VS];
-  const go = q => { [GRID, CELLS, N, PLOT, PLOT_R, HALF, SPAN, grown, ground, blocks, gBorn, gSeq, floor, court, land, stairs, creepK, creepS, bends, nextSide, prevSide, merged, props, kinds, moodK, moodS, turf, oddities, fires, cellGeo, VS] = q; rimMemo.clear(); indexProps(); }, was = look();
+  const look = () => [GRID, CELLS, N, PLOT, PLOT_R, HALF, SPAN, wards, grown, ground, blocks, gBorn, gSeq, floor, court, land, stairs, creepK, creepS, bends, nextSide, prevSide, merged, props, kinds, moodK, moodS, turf, oddities, fires, cellGeo, VS];
+  const go = q => { [GRID, CELLS, N, PLOT, PLOT_R, HALF, SPAN, wards, grown, ground, blocks, gBorn, gSeq, floor, court, land, stairs, creepK, creepS, bends, nextSide, prevSide, merged, props, kinds, moodK, moodS, turf, oddities, fires, cellGeo, VS] = q; rimMemo.clear(); indexProps(); }, was = look();
   try { if (place) go(place); else { GRID = g; CELLS = g.cells; N = CELLS.length; PLOT = 0; HALF = PLOT_R = half; SPAN = half * 2; bends = []; props = []; oddities = new Set(); fires = []; cellGeo = []; VS = HALF * 2 / VX; for (let i = 0; i < TOWN_HOOKS; i++) plotHooks[i](); } f(); return look(); } finally { go(was); }
 }
 /** Everything standing on one cell, as raw geometry. */
 function buildCell(id) {
-  const c = CELLS[id], g = new Geo(), hgt = heightOf(id); let strings = 0;
+  const c = CELLS[id], g = new Geo(), hgt = heightOf(id), away = !carving && grown[id] && grown[id].trip; let strings = 0;
   const G = land[id]; fireLog = []; buildFloor(g, c); if (!housed(id) && !(wet(floor[id]))) spill(g, c); buildCliffs(g, c, KITS[env].groundCol); if (stairs[id] >= 0) buildStair(g, c, KITS[env].groundCol); g.M = null; g.edge = false;
   if (G) { for (let i = 1; i < g.p.length; i += 3) g.p[i] += G * H; for (let i = 1; i < g.o.length; i += 4) g.o[i] += G * H; for (let i = 1; i < g.lights.length; i += 7) g.lights[i] += G * H; for (const f of fireLog) f[1] += G * H; }
   const feet = g.p.length / 3, dim = g.lights.length / 7;
-  for (let L = G; L < Math.max(hgt, G + 1) || L < MAXL && strings < 1 && L < hgt + 6; L++) {
+  if (away) nestOn(g, c, grown[id]); else for (let L = G; L < Math.max(hgt, G + 1) || L < MAXL && strings < 1 && L < hgt + 6; L++) {
     const b = blocks[id][L];
     if (!b) { if (L > G) buildStrings(g, c, L); continue; }
     if (b.x !== undefined) { buildSecret(g, c, L, b); continue; }
@@ -38,12 +38,12 @@ function buildCell(id) {
       if (c.n.filter(n => solid(n, L - 1)).length >= 2 || c.n.every(n => !solid(n, L - 1))) oddities.add(b.s + (c.n.every(n => !solid(n, L - 1) && !solid(n, L)) ? 'float' : 'arch'));
     }
   }
-  buildProps(g, id); const own = [g.p.length / 3, 0, feet, dim]; growOn(g, id); own[1] = g.p.length / 3; morphCell(g, id, own); bend(g); fires[id] = fireLog; fireLog = null; return g.done();
+  if (!carving) { buildProps(g, id); wardOn(g, id); } const own = [g.p.length / 3, 0, feet, dim]; if (!away) growOn(g, id); own[1] = g.p.length / 3; if (!away) morphCell(g, id, own); if (carving) carving.feet = feet; else { bend(g); tiesOn(g, id); } fires[id] = fireLog; fireLog = null; return g.done();
 }
 /** Chains, cables and vines between two walls that face each other over a gap. */
 function buildStrings(g, c, L) {
   for (let i = 0; i < 2; i++) {
-    const a = c.n[i], b = c.n[i + 2]; if (!solid(a, L) || !solid(b, L)) continue;
+    const a = c.n[i], b = c.n[i + 2]; if (!solid(a, L) || !solid(b, L) || liftOf(a) || liftOf(b)) continue;
     const r = rand(c.id, L, i, 9); if (r > 0.62) continue; const k = blocks[a][L], K = kitOf(k), A = c.e[i], B = c.e[i + 2], y = L * H + H * 0.86;
     g.pop = [c.x, y, c.z, Math.max(k.b, blocks[b][L].b)]; g.rnd = 0; K.string(g, [A.mx, y, A.mz], [B.mx, y, B.mz], r / 0.62, K.colours[k.c]); oddities.add(k.s + 'string');
   }
@@ -62,8 +62,9 @@ function buildFloor(g, c) {
     if (wet(t)) { g.paint(...fluidOf(id)); g.patch(lip ? [top, row(-0.4, 0.3), row(-1.7 - G * H, 0.5)] : [[-0.12, 0.28], [-0.3, 0.42], [-1.2, 0.5], [-4, 0.6], [-9, 0.75], [-15.2, 0.95]].reduce((q, [y, f]) => [...q, [0, 0.5, 1].map(k => { const x = mix(a[0], b[0], k), z = mix(a[1], b[1], k), [ox, oz] = wayOut(x, z); return [x + ox * f, y, z + oz * f]; })], [top]), [c.x - e.nx, -0.6, c.z - e.nz], { smooth: true }); }
   }
   if (wet(t)) {
-    g.paint(K.bank, M_.STONE); floorSheet(g, c, d => -0.34 * smooth(0, 0.5, d), 4, i => !wet(type(c.n[i])), wetV);
-    const F_ = kindOn(id); if (!(F_ && F_.open)) { g.paint(...fluidOf(id)); floorSheet(g, c, () => -0.115, 1, () => false, () => false); } else { g.paint(...fluidOf(id)); const R = c.r * 0.86, ring = [...Array.from({ length: 24 }, (_, i) => i / 24 * TAU), ...c.p.map(p => (Math.atan2(p[1] - c.z, p[0] - c.x) + TAU) % TAU)].sort((a, b) => a - b).map(a => { const u = Math.cos(a), v = Math.sin(a); let d = 9; for (const e of c.e) { const q = u * e.nx + v * e.nz; if (q > 1e-4) d = Math.min(d, ((e.mx - c.x) * e.nx + (e.mz - c.z) * e.nz) / q); } return [u, v, d]; }); g.patch([ring.map(([u, v, d]) => [c.x + u * Math.max(d, R), -0.115, c.z + v * Math.max(d, R)]), ring.map(([u, v, d]) => [c.x + u * Math.min(d, R), -0.115, c.z + v * Math.min(d, R)])], [c.x, -9, c.z], { wrap: true }); }
+    const F_ = kindOn(id); g.paint(K.bank, M_.STONE); // a hole has banks but no bed
+    if (F_ && F_.open) c.n.forEach((n, i) => { if (wet(type(n))) return; const e = c.e[i], p = c.p[i], q = c.p[(i + 1) % 4], row = (y, o) => [p, q].map(([x, z]) => [x - e.nx * o, y, z - e.nz * o]); g.patch([row(0, 0), row(-0.13, 0.02)], [c.x + e.nx * 9, 0, c.z + e.nz * 9]); }); else floorSheet(g, c, d => -0.34 * smooth(0, 0.5, d), 4, i => !wet(type(c.n[i])), wetV);
+    if (!(F_ && F_.open)) { g.paint(...fluidOf(id)); floorSheet(g, c, () => -0.115, 1, () => false, () => false); } else { g.paint(...fluidOf(id)); const R = c.r * 0.86, ring = [...Array.from({ length: 24 }, (_, i) => i / 24 * TAU), ...c.p.map(p => (Math.atan2(p[1] - c.z, p[0] - c.x) + TAU) % TAU)].sort((a, b) => a - b).map(a => { const u = Math.cos(a), v = Math.sin(a); let d = 9; for (const e of c.e) { const q = u * e.nx + v * e.nz; if (q > 1e-4) d = Math.min(d, ((e.mx - c.x) * e.nx + (e.mz - c.z) * e.nz) / q); } return [u, v, d]; }); g.patch([ring.map(([u, v, d]) => [c.x + u * Math.max(d, R), -0.115, c.z + v * Math.max(d, R)]), ring.map(([u, v, d]) => [c.x + u * Math.min(d, R), -0.115, c.z + v * Math.min(d, R)])], [c.x, -9, c.z], { wrap: true }); }
     if (F_ && t !== BRIDGE) { g.rnd = 0; F_.draw(g, c, K, n => rand(id, n, env, 47), env); g.M = null; g.edge = false; }
     if (t === BRIDGE && !built) {
       const link = c.n.map(n => n >= 0 && (floor[n] === STREET || floor[n] === BRIDGE || floor[n] !== LIQUID)), hump = d => 0.07 + 0.17 * d;
