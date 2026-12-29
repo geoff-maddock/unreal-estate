@@ -32,6 +32,7 @@ const kin = f => folk.length > 1 ? folk[(f.no * 7 + 3) % folk.length] : null;
 /** Decides what to do next, and sets off. */
 function plan(f, t) {
   leaveQueue(f); if (!stillThere(f.home)) f.home = steps.length ? steps[(f.no + steps.length) % steps.length] : null; const r = Math.random(), night = smooth(0.55, 1, hour), go = (task, c) => { const p = stroll(f.a, c); if (!p) return false; f.task = task; f.path = p; return true; };
+  if (f.ask && f.home && go({ do: 'ask', s: f.home }, f.home.c)) return;
   if (f.home && r < 0.12 + 0.3 * night && go({ do: 'home', s: f.home }, f.home.c)) return;
   const treats = movers.length ? movers[Math.floor(Math.random() * movers.length)] : null;
   if (r < 0.5 && gates.length) { const g = gates[Math.floor(Math.random() * gates.length)]; if (g.q.length < g.line.length - 1 && go({ do: 'gate', g }, CELLS[g.c].n.find(n => canGo(g.c, n)))) return; }
@@ -45,6 +46,7 @@ function leaveQueue(f) { for (const g of gates) { const i = g.q.indexOf(f); if (
 function arrive(f, t) {
   const k = f.task; f.path = null; if (!k) return plan(f, t); const wait = (a, b) => t + a + Math.random() * b;
   if (k.do === 'home' || k.do === 'visit' || k.do === 'court' && !k.in) { if (!stillThere(k.s)) return plan(f, t); const [x, z, yaw] = doorstep(k.s); f.stay = { x, z, yaw, until: k.do === 'court' ? t + 3.5 : wait(6, 9), knock: t + 1.1, inside: true }; if (k.do === 'visit') f.met++; }
+  else if (k.do === 'ask') { if (!f.ask || !stillThere(k.s)) return plan(f, t); const [x, z, yaw] = doorstep(k.s); f.stay = { x, z, yaw: yaw + Math.PI, until: t + 40, sway: 1 }; }
   else if (k.do === 'gate') { if (!gates.includes(k.g)) return plan(f, t); k.g.q.push(f); f.stay = { queue: k.g, until: t + 60 }; }
   else if (k.do === 'court') { if (court[k.at] !== 2 || !walkable(k.at)) { f.a = f.b = k.s.c; return plan(f, t); } const c = CELLS[k.at], a = k.seat / 6 * TAU + 0.5, r = c.r * 0.86; f.stay = { x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)), until: wait(8, 14), sway: 1 }; }
   else if (k.do === 'treat') { const c = CELLS[k.m.c], me = CELLS[f.a], d = Math.hypot(c.x - me.x, c.z - me.z) || 1; f.stay = { x: me.x + (c.x - me.x) / d * 0.18 + f.off, z: me.z + (c.z - me.z) / d * 0.18, yaw: Math.atan2(c.x - me.x, c.z - me.z), until: wait(4, 7), sway: 1 }; }
@@ -59,8 +61,9 @@ function finish(f, t) {
 /** Moves queues along: the one at the front goes through every few seconds. */
 function stepGates(t) { for (const g of gates) { g.q = g.q.filter(f => folk.includes(f)); if (g.q.length && t > g.next) { const f = g.q[0]; if (f.stay && f.stay.near) { g.q.shift(); g.next = t + 2.6 + Math.random() * 2; f.stay = null; f.task = { do: 'through' }; f.a = CELLS[g.c].n.find(n => canGo(g.c, n)); f.b = g.c; f.k = 0; f.path = [g.out]; } } } }
 const DOING = {
+  ask: f => f.stay ? 'Waiting for a word with you.' : 'On the way home to wait for you.',
   home: f => f.stay ? 'Nearly home.' : 'Going home.', visit: f => 'Off to see ' + (f.task.who && folk.includes(f.task.who) && nameOf(f.task.who) !== nameOf(f) ? nameOf(f.task.who) : 'an old friend') + '.', gate: f => f.stay ? `Queueing. Number ${f.stay.queue.q.indexOf(f) + 1} in line, for something.` : 'Going to join the queue.', through: () => 'Made it through the gate.',
   court: f => f.stay ? 'Here for the gathering.' : 'Late for the gathering.', treat: f => f.stay ? 'Just looking.' : 'Heard there is something new in town.', stroll: () => 'Out for some air, such as it is.' };
-function pokeFolk(f) { f.hopAt = now(); if (eyes.on) beResident(f); const L = linesOf(f)[1]; f.said = (f.said ?? f.no) + 1; phrase([f.no % 5, (f.no >> 3) % 7, (f.no >> 5) % 6], { gap: 0.09, vol: 0.09 }); say(() => folk.includes(f) && f.at && !f.gone ? [f.at[0], f.at[1] + 0.62, f.at[2]] : null, nameOf(f), (f.task && DOING[f.task.do] && f.said % 2 ? DOING[f.task.do](f) + ' ' : '') + L[f.said % L.length]); }
+function pokeFolk(f) { f.hopAt = now(); if (eyes.on) beResident(f); if (f.ask && asksShown()) { asks.open = null; openAsk(f.ask); return; } const L = linesOf(f)[1]; f.said = (f.said ?? f.no) + 1; phrase([f.no % 5, (f.no >> 3) % 7, (f.no >> 5) % 6], { gap: 0.09, vol: 0.09 }); say(() => folk.includes(f) && f.at && !f.gone ? [f.at[0], f.at[1] + 0.62, f.at[2]] : null, nameOf(f), (f.task && DOING[f.task.do] && f.said % 2 ? DOING[f.task.do](f) + ' ' : '') + L[f.said % L.length]); }
 /** Anybody close to where a piece lands jumps. */
 function startle(x, z) { for (const f of folk) if (f.at && Math.hypot(f.at[0] - x, f.at[2] - z) < 1.5) f.hopAt = now() + Math.random() * 0.12; }

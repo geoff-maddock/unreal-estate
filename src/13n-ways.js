@@ -74,7 +74,7 @@ function showWay(a) {
 const findLines = lines_(); let findT = 0;
 /** Turns the view to a house and draws round it for a moment. */
 function showHouse(c, L) {
-  if (c < 0 || !blocks[c] || walk.on || photo.on || watch.on) return; wake(); cam.drift = 0; refreshButtons(); const cells = grown[c] ? grown[c].cells : blocks[c].some(Boolean) ? [c] : [], q = CELLS[c]; cam.tx = q.x; cam.tz = q.z; cam.ty = clamp((L ?? tallOf(c) / 2) * H, 0.6, 7); cam.tdist = clamp(cam.tdist, 9 + tallOf(c) * 0.7, 19); cam.tpitch = clamp(cam.tpitch, 0.3, 0.75);
+  if (c < 0 || !blocks[c] || walk.on || photo.on || watch.on || lapse.on) return; wake(); cam.drift = 0; refreshButtons(); const cells = grown[c] ? grown[c].cells : blocks[c].some(Boolean) ? [c] : [], q = CELLS[c]; cam.tx = q.x; cam.tz = q.z; cam.ty = clamp((L ?? tallOf(c) / 2) * H, 0.6, 7); cam.tdist = clamp(cam.tdist, 9 + tallOf(c) * 0.7, 19); cam.tpitch = clamp(cam.tpitch, 0.3, 0.75);
   if (cells.length) { outlineOf(findLines, cells); findLines.material.color.set('#ffffff').multiplyScalar(1.9); findLines.visible = true; } findT = now() + 3.2; note(9, { len: 0.4, vol: 0.09 }); note(12, { len: 0.5, vol: 0.07, when: 0.08 });
 }
 function stepWays() { if (findLines.visible) { const l = findT - now(); findLines.material.opacity = clamp(l / 0.6); if (l < 0) findLines.visible = false; } }

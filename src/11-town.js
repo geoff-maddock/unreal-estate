@@ -48,15 +48,15 @@ function readPlan(txt) {
   return withPlot(plot, () => g.length === N ? readExtras(m[3].split('.').slice(1), { env: +m[1], plot, g, b }) : null);
 }
 let saveTimer = 0;
-function changed() { if (!visiting && towns[env]) towns[env].mine = true; census(); checkSecrets(); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); refreshButtons(); }
-function saveNow() { clearTimeout(saveTimer); if (visiting) return; keepTowns(); const id = about(env).id, t = planText(), old = id && shelf().find(q => q.id === id); if (old && old.t !== t) onShelf(l => { const q = l.find(v => v.id === id); if (q) { q.t = t; q.at = Date.now(); } }); try { localStorage.setItem(SAVE + WORLDS[env].id, t); } catch (e) { /* private window: the town lives until the tab closes */ } }
+function changed() { if (!visiting && towns[env]) towns[env].mine = true; census(); checkSecrets(); shootFrame(); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 500); refreshButtons(); }
+function saveNow() { clearTimeout(saveTimer); if (visiting || lapse.on) return; keepTowns(); const id = about(env).id, t = planText(), old = id && shelf().find(q => q.id === id); if (old && old.t !== t) onShelf(l => { const q = l.find(v => v.id === id); if (q) { q.t = t; q.at = Date.now(); } }); try { localStorage.setItem(SAVE + WORLDS[env].id, t); } catch (e) { /* private window: the town lives until the tab closes */ } }
 const loadSaved = e => { try { return readPlan(localStorage.getItem(SAVE + WORLDS[e].id) || ''); } catch (x) { return null; } };
 /** Puts a plan on the plot. It builds itself up from the middle, storey by storey. */
 function setTown(plan, dur = 3.2) {
   if ((plan.plot ?? PLOT) !== PLOT) { const k = HALF; setPlot(plan.plot); clip = null; ghost.visible = false; hover = null; carry = null; gates = []; stopWalk(); buildBackdrop(); buildLife(); cam.tx = cam.tz = 0; cam.tdist *= HALF / k; faceFold(); }
   ground.set(plan.g); kinds.set(plan.f || new Uint8Array(N)); land = Uint8Array.from(plan.l || new Uint8Array(N)); blocks = plan.b; props = plan.d || []; fires = []; chosen = null; indexProps(); undoStack = []; redoStack = []; seq = 1; const list = [];
   CELLS.forEach(c => { const d = Math.hypot(c.x, c.z); gBorn[c.id] = -99; if (plan.g[c.id]) list.push([d * 0.4, c.id, -1]); blocks[c.id].forEach((b, L) => { if (b) list.push([d + 3 + L * 1.4 + rand(c.id, L) * 2, c.id, L]); }); });
-  list.sort((a, b) => a[0] - b[0]).forEach(([, c, L]) => { if (L < 0) gSeq[c] = seq++; else blocks[c][L].q = seq++; }); play(dur); rebuildAll(); spread(now() + dur + 99); creepAt = now() + dur; census(); tally = RULES.map(f => f()); refreshButtons();
+  list.sort((a, b) => a[0] - b[0]).forEach(([, c, L]) => { if (L < 0) gSeq[c] = seq++; else blocks[c][L].q = seq++; }); play(dur); rebuildAll(); spread(now() + dur + 99); creepAt = now() + dur; census(); tally = RULES.map(f => f()); refreshButtons(); openFilm();
 }
 /** Gives every piece a birthday in the order it was placed, so the town grows again. */
 function play(dur) { const t0 = now() + 0.15, all = []; for (let i = 0; i < N; i++) { if (ground[i]) all.push([gSeq[i], i, -1]); blocks[i].forEach((b, L) => b && all.push([b.q, i, L])); } all.sort((a, b) => a[0] - b[0]); const k = dur / Math.max(1, all.length); all.forEach(([, i, L], n) => { if (L < 0) gBorn[i] = dur ? t0 + n * k * 0.6 : -99; else blocks[i][L].b = dur ? t0 + n * k : -99; }); shadowUntil = now() + dur + 2.5; glowFrom = now(); glowFor = Math.max(dur, 0.01); for (let i = 0; i < N; i++) dirty.add(i); }

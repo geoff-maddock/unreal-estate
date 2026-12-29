@@ -5,7 +5,7 @@
 const EYE_SIZES = [0.8, 1, 1.45], EYE_FOV = 66;
 const eyes = { on: false, size: 1, behind: false, at: null, ...kept('eyes', {}), who: null, k: 0, dark: 1, yaw: 0, pitch: 0, look: [0, 0], lookAt: -99, drawn: 0, back: 0, x: 0, y: 0, z: 0, note: '', w: 0, h: 0 }; eyes.size = clamp(eyes.size | 0, 0, 2);
 const eyeCam = new THREE.PerspectiveCamera(EYE_FOV, 1.6, 0.035, 320), eyeEl = {}; let eyeMain = null, eyeMips = [], eyeKey = '', eyeMark = null;
-const eyesShown = () => eyes.on && !/photo|watching|walking|quiet/.test(document.body.className);
+const eyesShown = () => eyes.on && !/photo|watching|walking|quiet|lapse/.test(document.body.className);
 const keepEyes = () => keep('eyes', { on: eyes.on, size: eyes.size, behind: eyes.behind, at: eyes.at });
 const outNow = () => folk.filter(f => f.at && !f.gone && f.age > 0.4);
 /** Goes to somebody. The picture blinks, so that the jump across town is not a lurch. */

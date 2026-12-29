@@ -148,7 +148,7 @@ function stepStreetAir(dt, t) {
   if (!crowd.air || !show.fx || !flyMesh) return; while (st.fly.length < 4) { const i = st.fly.length; st.fly.push({ x: (rand(i, 71) - 0.5) * 40, h: rand(i, 72), sp: (0.35 + rand(i, 73) * 0.5) * (i % 2 ? 1 : -1), ph: i * 2.3 }); }
   for (const f of st.fly) { f.x += f.sp * dt * (env === 1 ? 2.2 : env === 2 ? 0.4 : 1); if (Math.abs(f.x) > ST_HALF + 2) f.x = -Math.sign(f.sp) * (ST_HALF + 2); const y = mix(st.S * 0.72, st.S * 1.02, f.h) + Math.sin(t * 0.7 + f.ph) * 0.14, flap = env === 0 || env === 4 ? 1.2 * Math.sin(t * 11 + f.ph) + 0.25 : 1; mtx.compose(vP.set(f.x, y, -1.4 - f.h), qR.setFromEuler(eR.set(0, Math.sign(f.sp) * (Math.PI / 2 - 0.3), 0)), env === 0 ? vS.set(0.9, 0.9 * flap, 0.9) : env === 4 ? vS.set(0.9, 0.95 + 0.15 * Math.sin(t * 9 + f.ph), 0.9) : vS.setScalar(0.9)); stPut(flyMesh, mtx); }
 }
-const stShown = () => st.on && (st.pip || !/photo|watching|walking|quiet/.test(document.body.className));
+const stShown = () => st.on && (st.pip || !/photo|watching|walking|quiet|lapse/.test(document.body.className));
 function stepStreet(dt, t) {
   frameTown(); if (!stShown()) return; if (t > st.due && (st.due < 1e8)) { st.due = 1e9; planStreet(); if (st.empty !== !st.houses.length) { st.empty = !st.houses.length; stEl.none.hidden = !st.empty; } } if (stJob) buildStreet(stJob.first ? 24 : 5);
   if (!stMesh || st.env !== env) return; const wide = st.S * stCam.aspect, room = Math.max(0, (st.hi - st.lo + 3) * ST_W - wide), mid = (stX(st.lo) + stX(st.hi)) / 2, most = Math.max(0, ST_HALF - 0.6 - wide / 2);
@@ -183,7 +183,7 @@ function setStreet(on) { if (on === st.on) return; st.on = on; if (!on && st.pip
 /** Shifts the picture of the town up, so that its middle is the middle of what you can see. */
 let liftV = -1;
 function frameTown() {
-  const k = document.body.classList, s = st.on && !st.pip && stShown() ? st.h : 0, bare = photo.on || watch.on || walk.on || k.contains('quiet'), up = bare ? 0 : Math.min(84, HH * 0.11); if (liftV < 0 || photo.on || Math.abs(up - liftV) < 0.5) liftV = up; else liftV += (up - liftV) * 0.2;
+  const k = document.body.classList, s = st.on && !st.pip && stShown() ? st.h : 0, bare = photo.on || watch.on || lapse.on || walk.on || k.contains('quiet'), up = bare ? 0 : Math.min(84, HH * 0.11); if (liftV < 0 || photo.on || Math.abs(up - liftV) < 0.5) liftV = up; else liftV += (up - liftV) * 0.2;
   const y = Math.round(photo.on ? 0 : s / 2 + liftV), v = camera.view, on = !!v && v.enabled; if (on ? y && v.offsetY === y && v.fullWidth === W && v.fullHeight === HH : !y) return; if (y) camera.setViewOffset(W, HH, 0, y, W, HH); else camera.clearViewOffset();
 }
 async function floatStreet() {

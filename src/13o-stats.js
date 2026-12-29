@@ -56,6 +56,7 @@ function drawStats() {
   ${bar_('Dread', S.dread, S.dread < 0.15 ? 'You could leave a bicycle out.' : S.hell > 12 ? 'Mostly rising from the ground.' : S.light < 0.5 ? 'Those alleys are very dark.' : S.bodies.length ? 'Some of the buildings are breathing.' : 'About usual for round here.', true)}
   ${bar_('Structural confidence', S.sound, S.loose ? `${plural(S.loose, 'piece')} ${S.loose === 1 ? 'has' : 'have'} nothing underneath.` : S.lean ? `${plural(S.lean, 'tower')} ${S.lean === 1 ? 'has' : 'have'} been seen to sway.` : S.bodies.length ? 'It is sound, but it is moving.' : PLOTS[PLOT].under ? 'The houses are fine. It is what they are standing on.' : 'Dull and safe.')}
   ${bar_('Daylight', S.light, `${pct(S.light)}% of outside walls get any.`)}
+  ${row_('Favours done', asksDone(), rankOf(asksDone()) + '.')}
   ${row_(`Walk to the ${WET[env]}`, walkable_, S.walkTo < 0 ? 'There is none to walk to.' : S.walkTo < 2 ? 'Less if it rises.' : 'On average, from the front door.')}
   ${row_('Chance of getting lost', pct(S.lost) + '%', !S.street ? 'There are no streets to get lost in.' : S.ends ? `${plural(S.ends, 'dead end')}.` : S.nets > 1 ? 'The streets do not all meet.' : 'Every street goes somewhere.')}
   ${row_('Neighbours in earshot', S.ear.toFixed(1), S.ear > 4 ? 'They know what you had for dinner.' : S.ear < 1 ? 'Nobody will hear you.' : 'For the average house.')}

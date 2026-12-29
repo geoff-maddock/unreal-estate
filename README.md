@@ -104,6 +104,8 @@ The only images are 16 mix covers in `art/`, which go on billboards and are put 
 | `13p-eyes.js` | the small window with a resident's view of the town, next and back. `paintAside` in `09-render.js` draws it |
 | `13q-planner.js` | `planTown(world, wishes, seed)`: a whole town from a layout and eight sliders. Same input, same town |
 | `13r-planner-sheet.js` | the Plan a whole town sheet, and `sketchTown`, which draws any plan as a small tilted sketch |
+| `13s-asks.js` | residents' requests (`ASKS`: when one makes sense, when it is done, which tool does it), favours and what they open |
+| `13t-lapse.js` | the time-lapse: `shootFrame` keeps what each change did (IndexedDB), `seekLapse` goes to any moment, and it records to a video |
 
 To add a brush, push a row to `HOUSES` or `FLOORS`; plans store its number, so never reorder them.
 A floor's number is one character in a plan, so `FLOORS` can hold 64; 60 are taken.

@@ -88,6 +88,7 @@ canvas.addEventListener('pointerdown', e => {
   if (walk.on) { if (mode === 'look') return; mode = 'look'; start = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button, id: e.pointerId }; lastPt = [e.clientX, e.clientY]; return; } cam.drift = 0; refreshButtons();
   if (e.pointerType === 'touch' && fingers.size === 2) { holdOff(); if (painting) { const s = stroke; stroke = null; wayAt = null; if (s && start && performance.now() - start.t < 260) { s.reverse().forEach(q => setAt(q[0], q[1], q[2], false)); } else { stroke = s; endStroke(); } painting = false; drag = null; } mode = 'pinch'; const p = [...fingers.values()]; pinch = { d: Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]), x: (p[0][0] + p[1][0]) / 2, y: (p[0][1] + p[1][1]) / 2, a: Math.atan2(p[0][1] - p[1][1], p[0][0] - p[1][0]) }; return; }
   start = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button }; lastPt = [e.clientX, e.clientY];
+  if (lapse.on) { mode = e.button === 1 || e.button === 2 || e.shiftKey ? 'pan' : 'orbit'; return; }
   if (photo.on) { mode = e.button === 1 || e.button === 2 || e.shiftKey || keys.has(' ') ? 'pan' : onSun(e.clientX, e.clientY) ? 'sun' : 'orbit'; return; }
   if (e.button === 0 && !e.altKey && !keys.has(' ')) { const p = tool === 'build' && pokeable(e.clientX, e.clientY, e.pointerType === 'touch' ? 1.3 : 1); if (p) { mode = 'poke'; start.poke = p; } else { mode = 'paint'; beginPaint(e.clientX, e.clientY); } if (e.pointerType === 'touch') holdOn(e.clientX, e.clientY); } else mode = e.button === 1 || e.shiftKey || keys.has(' ') ? 'pan' : 'orbit';
 });
@@ -98,12 +99,13 @@ canvas.addEventListener('pointermove', e => {
   const dx = x - lastPt[0], dy = y - lastPt[1]; lastPt = [x, y]; if (press && Math.hypot(x - start.x, y - start.y) > 9) holdOff(); if (mode === 'held') return;
   if (mode === 'poke' && Math.hypot(x - start.x, y - start.y) > 7) { mode = 'paint'; beginPaint(start.x, start.y); }
   if (mode === 'sun') dragSun(x, y); else if (mode === 'paint') movePaint(x, y); else if (mode === 'orbit') orbitBy(dx, dy); else if (mode === 'pan') panBy(dx, dy);
-  if (e.pointerType !== 'touch') hover = photo.on || watch.on ? null : mode === 'orbit' || mode === 'pan' ? null : [x, y];
+  if (e.pointerType !== 'touch') hover = photo.on || watch.on || lapse.on ? null : mode === 'orbit' || mode === 'pan' ? null : [x, y];
 });
 function lift(e) {
   holdOff(); if (mode === 'held') { fingers.delete(e.pointerId); mode = null; return; }
   fingers.delete(e.pointerId); if (walk.on || mode === 'look') { if (mode === 'look' && start.id === e.pointerId) { mode = null; if (walk.on && e.type === 'pointerup' && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6 && performance.now() - start.t < 350) walkTap(e.clientX, e.clientY); } return; }
   if (mode === 'pinch') { if (!fingers.size) mode = null; return; }
+  if (lapse.on) { mode = null; return; }
   if (photo.on) { if (mode === 'orbit' && e.type === 'pointerup' && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 5 && performance.now() - start.t < 400) focusOn(e.clientX, e.clientY); mode = null; return; }
   if (mode === 'poke') { if (e.type === 'pointerup') start.poke(); } else if (mode === 'paint') endPaint(); else if (mode === 'orbit' && start && start.b === 2 && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 5 && performance.now() - start.t < 400) openPop(e.clientX, e.clientY); // right-click says what can be done
   mode = null;
