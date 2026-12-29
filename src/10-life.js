@@ -80,7 +80,7 @@ function stepLife(dt, t) {
     }
     if (walk.on) { const dx = px - walk.x, dz = pz - walk.z, l = Math.hypot(dx, dz) || 1; if (l < 0.42) { px = walk.x + dx / l * 0.42; pz = walk.z + dz / l * 0.42; } }
     [px, pz] = dodge(px, pz, 0.09); [px, pz] = aside(px, pz); f.at = [px, py, pz]; const M = folkMeshes[f.who].m, jump = t - (f.hopAt ?? -9), up = jump > 0 && jump < 0.5 ? Math.sin(jump / 0.5 * Math.PI) * 0.16 : 0, bob = moving ? Math.abs(Math.sin(step_ * 2)) * (kitOf === 2 ? 0.11 : 0.04) : 0; if (M.count >= MAXF) return;
-    shadeAt(px, py, pz, 0.13 * s); vP.set(px, py + bob + up, pz); eR.set(0, f.yaw, sway || moving ? sway + (moving ? Math.sin(step_) * 0.07 : 0) : 0); vS.setScalar(s); mtx.compose(vP, qR.setFromEuler(eR), vS); M.setMatrixAt(M.count++, mtx);
+    shadeAt(px, py, pz, 0.13 * s); vP.set(px, py + bob + up, pz); eR.set(0, f.yaw, sway || moving ? sway + (moving ? Math.sin(step_) * 0.07 : 0) : 0); vS.setScalar(s); mtx.compose(vP, qR.setFromEuler(eR), vS); f.slot = M.count; f.walks = moving; f.size = s; M.setMatrixAt(M.count++, mtx);
   });
   for (const q of folkMeshes) { q.m.visible = q.m.count > 0; if (q.m.count) q.m.instanceMatrix.needsUpdate = true; }
   const wantA = !crowd.air || !show.fx ? 0 : Math.min(MAXA, 5 + Math.floor(blockCount / 22)); if (flyers.length > wantA) flyers.length = wantA; while (flyers.length < wantA) { const i = flyers.length; flyers.push({ r: 3.5 + rand(i, 1) * 10, h: 2.5 + rand(i, 2) * 6, sp: (0.1 + rand(i, 3) * 0.16) * (rand(i, 4) < 0.5 ? -1 : 1), a: rand(i, 5) * TAU, cx: (rand(i, 6) - 0.5) * 7, cz: (rand(i, 7) - 0.5) * 7, ph: rand(i, 8) * 9 }); }

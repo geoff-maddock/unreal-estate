@@ -54,7 +54,7 @@ const loadSaved = e => { try { return readPlan(localStorage.getItem(SAVE + WORLD
 /** Puts a plan on the plot. It builds itself up from the middle, storey by storey. */
 function setTown(plan, dur = 3.2) {
   if ((plan.plot ?? PLOT) !== PLOT) { const k = HALF; setPlot(plan.plot); clip = null; ghost.visible = false; hover = null; carry = null; gates = []; stopWalk(); buildBackdrop(); buildLife(); cam.tx = cam.tz = 0; cam.tdist *= HALF / k; faceFold(); }
-  ground.set(plan.g); kinds.set(plan.f || new Uint8Array(N)); land = Uint8Array.from(plan.l || new Uint8Array(N)); blocks = plan.b; props = plan.d || []; chosen = null; indexProps(); undoStack = []; redoStack = []; seq = 1; const list = [];
+  ground.set(plan.g); kinds.set(plan.f || new Uint8Array(N)); land = Uint8Array.from(plan.l || new Uint8Array(N)); blocks = plan.b; props = plan.d || []; fires = []; chosen = null; indexProps(); undoStack = []; redoStack = []; seq = 1; const list = [];
   CELLS.forEach(c => { const d = Math.hypot(c.x, c.z); gBorn[c.id] = -99; if (plan.g[c.id]) list.push([d * 0.4, c.id, -1]); blocks[c.id].forEach((b, L) => { if (b) list.push([d + 3 + L * 1.4 + rand(c.id, L) * 2, c.id, L]); }); });
   list.sort((a, b) => a[0] - b[0]).forEach(([, c, L]) => { if (L < 0) gSeq[c] = seq++; else blocks[c][L].q = seq++; }); play(dur); rebuildAll(); spread(now() + dur + 99); creepAt = now() + dur; census(); tally = RULES.map(f => f()); refreshButtons();
 }
@@ -63,6 +63,13 @@ function play(dur) { const t0 = now() + 0.15, all = []; for (let i = 0; i < N; i
 
 /** How far in from the edge the main street runs, on the plots that are not round. */
 const LOOPS = [0, 0, 5.6, 4.6, 4.6, 3.6, 4.4, 4.8, 4.8];
+/** Changes g and b: opens up a few houses, and builds over a few streets. */
+function yardsAndGates(g, b, e, seed, spires, yards = 2, arches = 3) {
+  // a courtyard or two, then gates where a street already squeezes between tall houses
+  const spots = (ok, most, apart) => { const out = []; for (const c of CELLS.slice().sort((p, q) => rand(p.id, seed, 11) - rand(q.id, seed, 11))) if (out.length < most && ok(c) && !out.some(o => Math.hypot(o.x - c.x, o.z - c.z) < apart)) out.push(c); return out; }, has = (i, L) => i >= 0 && !!b[i][L];
+  for (const c of spots(c => b[c.id].length && !spires.has(c.id) && c.n.every(n => n >= 0 && b[n].length > 0 && b[n][0]), yards, 5)) { b[c.id] = []; g[c.id] = GARDEN; const way = c.n.find(n => CELLS[n].n.some(m => m >= 0 && g[m] === STREET && !b[m].length)); if (way !== undefined) { b[way][0].o = 1; g[way] = STREET; } }
+  for (const c of spots(c => g[c.id] === STREET && [0, 1].some(i => has(c.n[i], 1) && has(c.n[i + 2], 1) && [c.n[(i + 1) % 4], c.n[(i + 3) % 4]].every(n => n >= 0 && !b[n].length && g[n] === STREET)), arches, 4)) { const i = has(c.n[0], 1) && has(c.n[2], 1) ? 0 : 1, h = Math.min(b[c.n[i]].length, b[c.n[i + 2]].length, 3); b[c.id] = [null]; for (let L = 1; L < h; L++) b[c.id].push({ s: e, c: b[c.n[i]][1].c }); }
+}
 /** Draws up a starting town: a river, a ring road, a high street, then houses. */
 function growTown(e, seed, plot = PLOT) { return withPlot(plot, () => drawTown(e, seed)); }
 function drawTown(e, seed) {
@@ -86,10 +93,7 @@ function drawTown(e, seed) {
     if (e === 1) h = Math.ceil(h * 1.5); h = clamp(h, 1, 10);
     const p = pals[Math.min(3, Math.floor(noise2(c.x * 0.2 + 9 + seed, c.z * 0.2 + seed, 7) * 4.6))], hollow = h > 2 && !spires.has(c.id) && rand(c.id, seed, 5) < 0.14; const t = e === 4 ? turfOf(c) : 0, hk = houseMix(c, p); for (let L = 0; L < h; L++) b[c.id].push(hollow && L < 1 ? null : { s: e, c: p, ...(t ? { t } : {}), ...(hk ? { k: hk } : {}) });
   }
-  // a courtyard or two, then gates where a street already squeezes between tall houses
-  const spots = (ok, most, apart) => { const out = []; for (const c of CELLS.slice().sort((p, q) => rand(p.id, seed, 11) - rand(q.id, seed, 11))) if (out.length < most && ok(c) && !out.some(o => Math.hypot(o.x - c.x, o.z - c.z) < apart)) out.push(c); return out; }, has = (i, L) => i >= 0 && !!b[i][L];
-  for (const c of spots(c => b[c.id].length && !spires.has(c.id) && c.n.every(n => n >= 0 && b[n].length > 0 && b[n][0]), 2, 5)) { b[c.id] = []; g[c.id] = GARDEN; const way = c.n.find(n => CELLS[n].n.some(m => m >= 0 && g[m] === STREET && !b[m].length)); if (way !== undefined) { b[way][0].o = 1; g[way] = STREET; } }
-  for (const c of spots(c => g[c.id] === STREET && [0, 1].some(i => has(c.n[i], 1) && has(c.n[i + 2], 1) && [c.n[(i + 1) % 4], c.n[(i + 3) % 4]].every(n => n >= 0 && !b[n].length && g[n] === STREET)), 3, 4)) { const i = has(c.n[0], 1) && has(c.n[2], 1) ? 0 : 1, h = Math.min(b[c.n[i]].length, b[c.n[i + 2]].length, 3); b[c.id] = [null]; for (let L = 1; L < h; L++) b[c.id].push({ s: e, c: b[c.n[i]][1].c }); }
+  yardsAndGates(g, b, e, seed, spires);
   const f = new Uint8Array(N); for (const c of CELLS) { const t = g[c.id], v = noise2(c.x * 0.3 + seed * 2, c.z * 0.3, 10), r = rand(c.id, seed, 17); if (t === GARDEN) f[c.id] = v > 0.62 ? 13 : v > 0.55 ? 15 : v < 0.3 ? 14 : r < 0.05 ? 11 : 0; else if (t === STREET) f[c.id] = v > 0.66 ? 1 : v < 0.3 && r < 0.3 ? 3 : 0; else if (t === LIQUID) f[c.id] = v > 0.6 ? 5 : r < 0.04 ? 7 : 0; if (e === 0) { const z = noise2(c.x * 0.26 + seed * 3 + 40, c.z * 0.26, 12), H_ = HELL; if (t === GARDEN && r < 0.8 && f[c.id] !== 11) f[c.id] = z > 0.68 ? H_.flesh : z > 0.56 ? H_.stakes : z > 0.44 ? H_.suicides : z > 0.33 ? H_.tombs : H_.mire; else if (t === LIQUID) f[c.id] = z > 0.52 ? H_.styx : z > 0.4 ? H_.tar : 0; else if (t === STREET && !f[c.id]) f[c.id] = r < 0.05 ? H_.vents : v < 0.42 ? H_.damned : 0; } else { const z = noise2(c.x * 0.24 + seed * 3 + 40, c.z * 0.24, 12), G = GROUND, own = t && (t === GARDEN ? [[0.7, ['', 'glow', 'spores', 'clocks', 'crystals']], [0.6, ['', 'scrap', 'pitchers', 'sketch', 'hoard']], [0.33, ['', '', 'gas', 'doors', 'wreck']]] : t === LIQUID ? [[0.56, ['', 'flood', 'brine', 'sky', 'mutagen']], [0.36, ['', 'toxic', 'reef', 'mirror', '']]] : [[0.7, ['', 'cables', 'comb', 'board', 'circle']], [0.36, ['', 'holo', 'hide', '', 'dungeon']]]).reduce((q, [k, l], i, all) => q || ((i < all.length - 1 ? z > k : z < k) && l[e]), ''); if (own && r < 0.88 && f[c.id] !== 11) f[c.id] = G[own]; } }
   return { env: e, plot: PLOT, g, b, f, l: rand(seed, e, 75) < 0.6 ? hills(g, b, seed) : new Uint8Array(N) };
 }

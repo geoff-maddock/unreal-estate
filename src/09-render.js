@@ -128,6 +128,15 @@ function layPaint(target, main, mips, scene, camera) {
   let src = main; for (const m of mips) { flat.material = downMat; downMat.uniforms.t.value = src.texture; downMat.uniforms.px.value.set(1.6 / m.width / (src === main ? 2.2 : 1.6), 1.6 / m.height / (src === main ? 2.2 : 1.6)); renderer.setRenderTarget(m); renderer.render(flatScene, flatCam); src = m; }
   flat.material = postMat; renderer.setRenderTarget(target); renderer.render(flatScene, flatCam); renderer.setRenderTarget(null);
 }
+/** Somewhere to paint a second, smaller picture. Lets go of the last one. */
+function asideTargets(was, wasMips, w, h) { if (was) { was.depthTexture.dispose(); was.dispose(); } wasMips.forEach(m => m.dispose()); const m = rt(w, h, { depthBuffer: true, samples: 4 }); m.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); return [m, [4, 8, 16, 32].map(k => rt(Math.max(2, w / k | 0), Math.max(2, h / k | 0)))]; }
+/** Paints a scene in the corner of the one canvas and copies it to another, then puts everything back for the main picture. */
+function paintAside(ctx, to, toMips, sc, cm, zoom, dark) {
+  const p = post, pk = ['tC', 'tD', 'b0', 'b1', 'b2', 'b3', 'uTilt', 'uDof', 'uFade', 'uZoom', 'uFocal'], keepP = pk.map(k => p[k].value), px = p.px.value.clone(), nf = p.nf.value.clone(), tall = U.uTall.value, f = 0.5 / Math.tan(cm.fov * Math.PI / 360);
+  U.uTall.value = to.height; p.tC.value = to.texture; p.tD.value = to.depthTexture; toMips.forEach((m, i) => { p['b' + i].value = m.texture; }); p.uTilt.value = 0; p.uDof.value = 0; p.uFade.value = dark; p.uZoom.value = zoom; p.uFocal.value = f; p.px.value.set(1 / to.width, 1 / to.height).multiplyScalar(Math.max(1, quality / 1.25)); p.nf.value.set(cm.near, cm.far);
+  const ratio = renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setViewport(0, 0, to.width, to.height); layPaint(null, to, toMips, sc, cm); ctx.drawImage(canvas, 0, canvas.height - to.height, to.width, to.height, 0, 0, to.width, to.height);
+  renderer.setPixelRatio(ratio); renderer.setViewport(0, 0, W, HH); U.uTall.value = tall; pk.forEach((k, i) => { p[k].value = keepP[i]; }); p.px.value.copy(px); p.nf.value.copy(nf);
+}
 let hour = 0.62;
 const colA = new THREE.Color(), colB = new THREE.Color();
 function setLight() {

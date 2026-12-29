@@ -66,6 +66,16 @@ const STARTS = [
   { e: 4, plot: 0, name: 'Landlord\u2019s Return', text: 'The gold came first. Then the dragon. Then, regrettably, the adventurers.', hour: 0.8, sky: 3, folk: 3,
     draw(q, T) { const { x, z, d, a, r } = q, G = GROUND, w = d + 0.5 * Math.sin(a * 4 + T.p), line = Math.abs((x - 1.5) * Math.sin(T.p) - (z + 1) * Math.cos(T.p) + 9.6); if (w < 2.3) { q.f = GARDEN; q.k = G.hoard; q.l = 1; return; } if (w < 4) { q.f = LIQUID; q.k = G.mutagen; if (Math.abs(Math.sin(a * 2 + T.p)) < 0.2) q.f = BRIDGE; return; } if (w < 5.4) { q.f = STREET; q.k = G.dungeon; return; } if (line < 0.62) { q.f = GARDEN; q.k = G.wreck; return; } const s = Math.floor(((a + T.p) / TAU + 2) * 5) % 5, edge = Math.abs(((a + T.p) / TAU + 2) * 5 % 1 - 0.5) > 0.4; if (edge) { q.f = STREET; q.k = G.dungeon; return; } if (w > 9 && w < 12.4) { q.f = s === 2 ? GARDEN : STREET; q.k = [G.circle, G.vats, G.crystals, G.wild, G.circle][s]; return; } if (w > 16) { q.f = GARDEN; q.k = G.crystals; return; } if (r(1) < 0.72) { q.h = 1 + Math.floor(r(2) * 4); q.c = Math.floor(T.n(x, z, 3) * 7.9); q.t = s; } else { q.f = GARDEN; q.k = r(3) < 0.4 ? G.hoard : 0; } }, props: [['Treasure chest', 5, 1]] },
 ];
+/** Gives a function that stands a prop somewhere in a town that is still a plan, or says that it can't. */
+function putter(e, { g, b, l, f, d }, R, most) {
+  return (name, x, z, s, a) => { const k = PROPS.findIndex(p => p.name === name && p.s === e), c = cellAt(snapX(x), snapX(z)); if (k < 0 || c < 0 || b[c][l[c]] || g[c] === LIQUID || g[c] === BRIDGE || FLOORS[f[c]] && FLOORS[f[c]].r || d.some(p => near(p.x, p.z, x, z) < (PROPS[p.k].r + PROPS[k].r) * 1.1) || d.length > most) return false; d.push({ k, h: Math.floor(R() * 8), s: SIZES[SIZE_OF(s)], b: -99, c, x: snapX(x), z: snapX(z), a: Math.round(a / TAU * TURNS) / TURNS * TAU, ...(PROPS[k].pic ? { t: 'NOW' } : firstText(k)) }); return true; };
+}
+/** Pictures for a town that is still a plan. */
+function hangPictures(e, seed, { g, b, l }, many) {
+  // pictures go on walls that somebody can see: high enough to clear a door, with open air in front
+  const spots = []; if (many) for (const c of CELLS) for (let i = 0; i < 4; i++) { const n = c.n[i], w = b[c.id], from = l[c.id], L = from + (w.length - from > 2 && rand(c.id, i, 95) < 0.6 ? 2 : 1); if (n >= 0 && w[L] && w[L - 1] && !w[L].k && !b[n][L] && l[n] <= L && (g[n] === STREET || g[n] === LIQUID || !b[n].length)) spots.push([rand(c.id * 4 + i, seed, 96) + (g[n] === STREET ? 0 : 0.3), c, i, L]); }
+  const up = []; for (const [, c, i, L] of spots.sort((p, q) => p[0] - q[0])) { if (up.length >= many) break; const q = c.e[i]; if (up.some(p => near(p.x, p.z, q.mx, q.mz) < 3)) continue; up.push({ k: BOARD0 + e, h: b[c.id][L].c, s: up.length % 3 ? 1 : 1.25, b: -99, c: c.id, L, i, x: snapX(q.mx), y: snapY((L + 0.5) * H), z: snapX(q.mz), a: Math.atan2(q.nx, q.nz), t: up.length ? 'C' + (up.length * 5 + seed) % 16 : 'NOW' }); } return up;
+}
 /** Draws up one of them. Another seed gives another version. */
 function drawStart(S, seed) {
   return withPlot(S.plot, () => {
@@ -76,12 +86,9 @@ function drawStart(S, seed) {
     }
     // the land steps down one storey at a time wherever a street has to climb it
     for (let i = 0; i < 6; i++) for (const c of CELLS) if (g[c.id] === STREET) for (const n of c.n) if (n >= 0 && g[n] === STREET && l[c.id] > l[n] + 1) { const to = l[n] + 1, d = l[c.id] - to; l[c.id] = to; if (b[c.id].length) b[c.id].splice(0, d); }
-    const d = [], add = (name, x, z, s, a) => { const k = PROPS.findIndex(p => p.name === name && p.s === S.e), c = cellAt(snapX(x), snapX(z)); if (k < 0 || c < 0 || b[c][l[c]] || g[c] === LIQUID || g[c] === BRIDGE || FLOORS[f[c]] && FLOORS[f[c]].r || d.some(p => near(p.x, p.z, x, z) < (PROPS[p.k].r + PROPS[k].r) * 1.1) || d.length > 90) return false; d.push({ k, h: Math.floor(R() * 8), s: SIZES[SIZE_OF(s)], b: -99, c, x: snapX(x), z: snapX(z), a: Math.round(a / TAU * TURNS) / TURNS * TAU, ...(PROPS[k].pic ? { t: 'NOW' } : firstText(k)) }); return true; };
+    const d = [], add = putter(S.e, { g, b, l, f, d }, R, 90);
     for (const [n, x, z] of S.near || []) add(n, x, z, 1.25, R() * TAU); for (const [n, many, s] of S.props || []) for (let i = 0, put = 0; i < many * 12 && put < many; i++) { const c = CELLS[Math.floor(R() * N)]; if (add(n, c.x + (R() - 0.5) * 0.5, c.z + (R() - 0.5) * 0.5, s * (0.85 + R() * 0.3), R() * TAU)) put++; }
-    // pictures go on walls that somebody can see: high enough to clear a door, with open air in front
-    const spots = []; if (S.boards) for (const c of CELLS) for (let i = 0; i < 4; i++) { const n = c.n[i], w = b[c.id], from = l[c.id], L = from + (w.length - from > 2 && rand(c.id, i, 95) < 0.6 ? 2 : 1); if (n >= 0 && w[L] && w[L - 1] && !w[L].k && !b[n][L] && l[n] <= L && (g[n] === STREET || g[n] === LIQUID || !b[n].length)) spots.push([rand(c.id * 4 + i, seed, 96) + (g[n] === STREET ? 0 : 0.3), c, i, L]); }
-    const up = []; for (const [, c, i, L] of spots.sort((p, q) => p[0] - q[0])) { if (up.length >= S.boards) break; const e = c.e[i]; if (up.some(p => near(p.x, p.z, e.mx, e.mz) < 3)) continue; up.push({ k: BOARD0 + S.e, h: b[c.id][L].c, s: up.length % 3 ? 1 : 1.25, b: -99, c: c.id, L, i, x: snapX(e.mx), y: snapY((L + 0.5) * H), z: snapX(e.mz), a: Math.atan2(e.nx, e.nz), t: up.length ? 'C' + (up.length * 5 + seed) % 16 : 'NOW' }); }
-    return { env: S.e, plot: S.plot, g, b, l, f, d: [...d, ...up] };
+    return { env: S.e, plot: S.plot, g, b, l, f, d: [...d, ...hangPictures(S.e, seed, { g, b, l }, S.boards || 0)] };
   });
 }
 /** The hour, weather and people that go with one. */

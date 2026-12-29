@@ -19,9 +19,10 @@ function findHell() {
     const arms = F.id === 'styx' ? 2 + (r(1) < 0.5) : F.id === 'tar' || F.id === 'mire' ? 1 : 0; for (let t = 0; t < arms && S.arms.length < MAXARM; t++) { const [x, z] = at(10 + t * 3, 0.85); S.arms.push({ x, z, y: y + (F.id === 'mire' ? 0.05 : -0.13), p: r(40 + t) * 40, s: 0.85 + 0.5 * r(50 + t), yaw: r(60 + t) * TAU, up: 0 }); }
     if (F.id === 'vents') ventsOf(c).forEach(([x, z, s], j) => S.vents.push({ key: i * 4 + j, x, z, y: y + 0.24 * s, s, p: 7 + 9 * r(70 + j), o: 30 * r(75 + j) })); if (F.id === 'flesh' && c.n.every(n => n >= 0 && kindAt(n) === k && land[n] === land[i] && !housed(n))) S.hearts.push([c.x, y + 0.13, c.z, r(80) * TAU, r(81)]);
     const hot = F.id === 'styx' && A('fire').n > 0.25; if (hot || F.id === 'tar') for (let t = 0; t < (hot ? 5 : 2) && S.bubs.length < MAXBUB; t++) S.bubs.push({ x: 0, z: 0, y: y - 0.12, c, p: r(90 + t) * 9, d: 1.1 + 1.6 * r(95 + t), n: -1, tar: !hot, s: 0.05 + 0.06 * r(99 + t) }); }
-  S.licks = []; for (let i = 0; i < N; i++) if (fires[i] && fires[i].length) for (const f of fires[i]) if (S.licks.length < MAXLICK - 60) S.licks.push(f); S.any = any || S.licks.length > 0;
-  if ((S.any || env === 0) && !hellMesh) { hellMesh = {}; for (const [k, n] of [['arm', MAXARM], ['lick', MAXLICK], ['bub', MAXBUB], ['tarb', MAXBUB], ['heart', 60], ['faller', FALLERS]]) hellMesh[k] = instanced(LIVE, k, n); }
+  S.ground = any; gatherFires(); if (!hellMesh) { hellMesh = {}; for (const [k, n] of [['arm', MAXARM], ['lick', MAXLICK], ['bub', MAXBUB], ['tarb', MAXBUB], ['heart', 60], ['faller', FALLERS]]) hellMesh[k] = instanced(LIVE, k, n); }
 }
+/** Flames are drawn with the cells they stand on, which can be a moment after the count. */
+function gatherFires() { const S = hellSpots; S.licks = []; for (let i = 0; i < N; i++) if (fires[i] && fires[i].length) for (const f of fires[i]) if (S.licks.length < MAXLICK - 60) S.licks.push(f); S.any = S.ground || S.licks.length > 0; }
 const setLive = (m, x, y, z, rx, ry, rz, sx, sy = sx, sz = sx) => { if (m.count >= m.instanceMatrix.count) return; vP.set(x, y, z); eR.set(rx, ry, rz, 'YXZ'); vS.set(sx, sy, sz); mtx.compose(vP, qR.setFromEuler(eR), vS); m.setMatrixAt(m.count++, mtx); eR.order = 'XYZ'; };
 /** Where the arms are looking: the pointer on the ground, if there is one. */
 function lure() { if (walk.on) return [walk.x, walk.z]; if (!hover || photo.on) return null; rayFrom(hover[0], hover[1]); if (rd.y > -0.02) return null; const t = -ro.y / rd.y; return [ro.x + rd.x * t, ro.z + rd.z * t]; }

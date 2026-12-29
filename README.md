@@ -101,6 +101,9 @@ The only images are 16 mix covers in `art/`, which go on billboards and are put 
 | `13n-ways.js` | Add as is, Transform and Mutate; the outline and words that say what would change; `showHouse` |
 | `13o-stats.js` | the estate stats: `surveyTown` counts and works out, `drawStats` words it |
 | `13k-starts.js` | wild starting towns (`STARTS`), and taking a town to another world (`crossOver`) |
+| `13p-eyes.js` | the small window with a resident's view of the town, next and back. `paintAside` in `09-render.js` draws it |
+| `13q-planner.js` | `planTown(world, wishes, seed)`: a whole town from a layout and eight sliders. Same input, same town |
+| `13r-planner-sheet.js` | the Plan a whole town sheet, and `sketchTown`, which draws any plan as a small tilted sketch |
 
 To add a brush, push a row to `HOUSES` or `FLOORS`; plans store its number, so never reorder them.
 A floor's number is one character in a plan, so `FLOORS` can hold 64; 60 are taken.

@@ -118,7 +118,7 @@ function stThink(f) {
   else stThink2(f, go);
 }
 function stThink2(f, go) {
-  const r = Math.random(); if (r < 0.2) { f.q = [['stand', stSoon(3, 8), Math.PI]]; f.q.unshift(['go', f.x + stSoon(-1, 1), -0.35]); f.does = 'Admiring the house.'; } else if (r < 0.32) { f.q = [['stand', stSoon(2, 4), 0]]; f.does = 'Watching you.'; }
+  const r = Math.random(); if (r < 0.2) { f.q = [['stand', stSoon(3, 8), Math.PI]]; f.q.unshift(['go', clamp(f.x + stSoon(-1, 1), -ST_HALF + 1.4, ST_HALF - 1.4), -0.35]); f.does = 'Admiring the house.'; } else if (r < 0.32) { f.q = [['stand', stSoon(2, 4), 0]]; f.does = 'Watching you.'; }
   else if (r < 0.42) { f.q = [['go', (f.x < 0 ? -1 : 1) * (ST_HALF - 1), stLane(f.x)], ['off']]; f.does = 'Off home. Long day.'; } else { f.q = [go(f.x + (stSeen(f.x) ? Math.random() < 0.5 ? -1 : 1 : Math.sign(st.x - f.x) || 1) * stSoon(3, 9)), ['stand', stSoon(0.3, 2.5), null]]; f.does = 'Out for a walk.'; }
 }
 function stepStreetFolk(dt, t) {
@@ -162,23 +162,22 @@ function stScreen(x, y, z) { P0.set(x, y, z).project(stCam); return [(P0.x + 1) 
 let stMain = null, stMips = [], stSize = '';
 function sizeStreet() {
   const w = Math.max(80, stEl.box.clientWidth), h = Math.max(50, stEl.cv.clientHeight), d = Math.min(quality, canvas.width / w, canvas.height / h), key = [w, h, d].join(); st.w = w; st.ph = h; if (key === stSize) return; stSize = key; const pw = Math.max(2, Math.floor(w * d)), ph = Math.max(2, Math.floor(h * d)); stEl.cv.width = pw; stEl.cv.height = ph;
-  if (stMain) { stMain.depthTexture.dispose(); stMain.dispose(); } stMips.forEach(m => m.dispose()); stMain = rt(pw, ph, { depthBuffer: true, samples: 4 }); stMain.depthTexture = new THREE.DepthTexture(pw, ph, THREE.UnsignedIntType); stMips = [4, 8, 16, 32].map(k => rt(Math.max(2, pw / k | 0), Math.max(2, ph / k | 0)));
+  [stMain, stMips] = asideTargets(stMain, stMips, pw, ph);
   st.S = 2.62 * Math.sqrt(h / 140); stCam.aspect = w / h; stCam.fov = 2 * Math.atan(st.S / 2 / ST_FAR) * 180 / Math.PI; stCam.updateProjectionMatrix();
 }
 function drawStreet() {
   if (!stShown() || !stMesh || st.env !== env) return; const t = U.uTime.value, ms = performance.now(); if (ms - st.drawn < (slow > 0.03 ? 66 : 30)) return; st.drawn = ms; sizeStreet();
-  const cy = st.S / 2 - 0.2, p = post, keepU = [U.uVol, U.uHalf, U.uPlain, U.uAir, U.uGlow, U.uTall].map(u => u && [u, u.value]), pk = ['tC', 'tD', 'b0', 'b1', 'b2', 'b3', 'uTilt', 'uDof', 'uFade', 'uZoom', 'uFocal'], keepP = pk.map(k => p[k].value), px = p.px.value.clone(), nf = p.nf.value.clone(), plain = U.uPlain.value, sh = renderer.shadowMap.needsUpdate;
+  const cy = st.S / 2 - 0.2, keepU = [U.uVol, U.uHalf, U.uPlain, U.uAir, U.uGlow].map(u => u && [u, u.value]), plain = U.uPlain.value, sh = renderer.shadowMap.needsUpdate;
   stCam.position.set(st.x, cy + Math.sin(ST_TILT) * ST_FAR, 0.3 + Math.cos(ST_TILT) * ST_FAR); stCam.lookAt(st.x, cy, 0.3); stCam.updateMatrixWorld(); stSun.color.copy(sun.color); stSun.intensity = sun.intensity; stHemi.color.copy(hemi.color); stHemi.groundColor.copy(hemi.groundColor); stHemi.intensity = hemi.intensity * 1.1; stScene.environment = scene.environment; stScene.environmentIntensity = scene.environmentIntensity;
-  stBack.material.uniforms.uView.value.set(stCam.aspect, st.S, st.x, st.S / stMain.height); stBack.material.uniforms.uPlain.value = plain; U.uVol.value = stVol; U.uHalf.value = ST_HALF; U.uPlain.value = Math.max(1, plain); U.uAir.value *= 0.12; U.uGlow.value = 1; U.uTall.value = stMain.height;
-  Object.assign(p.tC, { value: stMain.texture }); p.tD.value = stMain.depthTexture; stMips.forEach((m, i) => { p['b' + i].value = m.texture; }); p.uTilt.value = 0; p.uDof.value = 0; p.uFade.value = fade.v; p.uZoom.value = 4; p.uFocal.value = 0.5 / Math.tan(stCam.fov * Math.PI / 360); p.px.value.set(1 / stMain.width, 1 / stMain.height).multiplyScalar(Math.max(1, quality / 1.25)); p.nf.value.set(stCam.near, stCam.far);
-  renderer.shadowMap.needsUpdate = t < st.shadow || st.hour !== hour; st.hour = hour; const ratio = renderer.getPixelRatio(); renderer.setPixelRatio(1); renderer.setViewport(0, 0, stMain.width, stMain.height); layPaint(null, stMain, stMips, stScene, stCam); stEl.ctx.drawImage(canvas, 0, canvas.height - stMain.height, stMain.width, stMain.height, 0, 0, stMain.width, stMain.height);
-  renderer.setPixelRatio(ratio); renderer.setViewport(0, 0, W, HH); keepU.forEach(q => q && (q[0].value = q[1])); pk.forEach((k, i) => { p[k].value = keepP[i]; }); p.px.value.copy(px); p.nf.value.copy(nf); renderer.shadowMap.needsUpdate = sh || t < shadowUntil;
+  stBack.material.uniforms.uView.value.set(stCam.aspect, st.S, st.x, st.S / stMain.height); stBack.material.uniforms.uPlain.value = plain; U.uVol.value = stVol; U.uHalf.value = ST_HALF; U.uPlain.value = Math.max(1, plain); U.uAir.value *= 0.12; U.uGlow.value = 1;
+  renderer.shadowMap.needsUpdate = t < st.shadow || st.hour !== hour; st.hour = hour; paintAside(stEl.ctx, stMain, stMips, stScene, stCam, 4, fade.v);
+  keepU.forEach(q => q && (q[0].value = q[1])); renderer.shadowMap.needsUpdate = sh || t < shadowUntil;
 }
 
 // ---- the strip on the page, and the small window it can move to
 const stEl = {};
 const canFloat = () => 'documentPictureInPicture' in window && window === window.top;
-function drawStreetBar() { document.body.classList.toggle('strip', st.on && !st.pip); document.documentElement.style.setProperty('--strip', st.on && !st.pip ? st.h + 'px' : '0px'); stEl.box.hidden = !st.on; stEl.pop.hidden = !canFloat() || !!st.pip; for (const id of ['streetbtn', 'sw-street']) { $(id).setAttribute('aria-pressed', st.on); $(id).textContent = `${id === 'streetbtn' ? 'Street along the bottom' : 'Street along the bottom: '}${id === 'streetbtn' ? '' : st.on ? 'on' : 'off'}`; } drawPanel(); }
+function drawStreetBar() { requestAnimationFrame(placeEyes); document.body.classList.toggle('strip', st.on && !st.pip); document.documentElement.style.setProperty('--strip', st.on && !st.pip ? st.h + 'px' : '0px'); stEl.box.hidden = !st.on; stEl.pop.hidden = !canFloat() || !!st.pip; for (const id of ['streetbtn', 'sw-street']) { $(id).setAttribute('aria-pressed', st.on); $(id).textContent = `${id === 'streetbtn' ? 'Street along the bottom' : 'Street along the bottom: '}${id === 'streetbtn' ? '' : st.on ? 'on' : 'off'}`; } drawPanel(); }
 function keepStreet() { keep('street', { on: st.on, h: st.h }); }
 function setStreet(on) { if (on === st.on) return; st.on = on; if (!on && st.pip) st.pip.close(); if (on) { st.due = 0; st.early = true; st.drawn = 0; stSize = ''; } keepStreet(); drawStreetBar(); frameTown(); }
 /** Shifts the picture of the town up, so that its middle is the middle of what you can see. */

@@ -44,6 +44,8 @@ function drawWalk() { $('whoami').textContent = 'You are ' + WHO[env][walk.who %
 const P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), Q0 = new THREE.Vector3();
 /** Underside of whatever hangs over a point, so that a hop below it keeps the eye outside. */
 function ceilingAt(x, z) { const c = cellAt(x, z); if (c < 0 || opened(c)) return 99; for (let L = land[c] + 1; L < blocks[c].length; L++) if (blocks[c][L]) return L * H; return 99; }
+/** Would a camera here be inside something? */
+function inWall(x, y, z) { if (y < groundY(x, z) + 0.07) return true; for (const [u, v] of [[0.09, 0], [-0.09, 0], [0, 0.09], [0, -0.09]]) { const c = cellAt(x + u, z + v); if (c >= 0 && ((solid(c, Math.floor(y / H)) || filled(c, Math.floor(y / H)) && blocks[c][Math.floor(y / H)]) && !(y < (land[c] + 1) * H - 0.1 && opened(c)) || heightOf(c) && !solid(c, Math.floor(y / H)) && y > heightOf(c) * H && y < heightOf(c) * H + 0.55 && solid(c, heightOf(c) - 1))) return true; } return false; }
 function stepWalk(dt) {
   walk.k += ((walk.on ? 1 : 0) - walk.k) * (1 - Math.exp(-dt * (walk.on ? 4.5 : 6))); if (!walk.on && walk.k < 0.004) { walk.k = 0; if (walk.body) walk.body.visible = false; setLens(34, 0.8); post.uTilt.value = post.uBrush.value; return; }
   if (walk.on) {
@@ -57,7 +59,7 @@ function stepWalk(dt) {
   }
   // where the camera wants to be, and how far back it can get
   const cp = Math.cos(walk.pitch), dx = Math.sin(walk.yaw) * cp, dy = Math.sin(walk.pitch), dz = Math.cos(walk.yaw) * cp, ay = Math.min(walk.y + walk.air + EYE + 0.1 * clamp(walk.cur), ceilingAt(walk.x, walk.z) - 0.12), sideAt = d => 0.14 * clamp(d / 0.6); let free = 0; const want = walk.back;
-  const blockedAt = d => { const side = sideAt(d), x = walk.x + dx * d + Math.cos(walk.yaw) * side, z = walk.z + dz * d - Math.sin(walk.yaw) * side, y = ay + dy * d; if (y < groundY(x, z) + 0.07) return true; for (const [u, v] of [[0.09, 0], [-0.09, 0], [0, 0.09], [0, -0.09]]) { const c = cellAt(x + u, z + v); if (c >= 0 && (solid(c, Math.floor(y / H)) && !(y < (land[c] + 1) * H - 0.1 && opened(c)) || filled(c, Math.floor(y / H)) && blocks[c][Math.floor(y / H)] || heightOf(c) && !solid(c, Math.floor(y / H)) && y > heightOf(c) * H && y < heightOf(c) * H + 0.55 && solid(c, heightOf(c) - 1))) return true; } return false; };
+  const blockedAt = d => { const side = sideAt(d); return inWall(walk.x + dx * d + Math.cos(walk.yaw) * side, ay + dy * d, walk.z + dz * d - Math.sin(walk.yaw) * side); };
   while (free < want && !blockedAt(free + 0.05)) free += 0.05; free = Math.min(free, want); walk.cur += (free - walk.cur) * (free < walk.cur ? 1 : 1 - Math.exp(-dt * 5));
   const side = sideAt(walk.cur); P0.set(walk.x + dx * walk.cur + Math.cos(walk.yaw) * side, Math.max(ay + dy * walk.cur, 0.08), walk.z + dz * walk.cur - Math.sin(walk.yaw) * side); P1.set(P0.x - dx, P0.y - dy, P0.z - dz);
   const e = walk.k * walk.k * (3 - 2 * walk.k); setLens(mix(34, 62, e), e > 0.5 ? 0.04 : 0.8); post.uTilt.value = post.uBrush.value * (1 - e);
