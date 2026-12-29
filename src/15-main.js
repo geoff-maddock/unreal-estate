@@ -12,7 +12,7 @@ function loop(ms) {
   if (!document.hidden && raw < 0.5) { slow = mix(slow, raw, 0.04); if (++frames > 90 && slow > 0.028 && quality > 0.7) { quality = Math.max(0.7, quality * 0.82); frames = 0; resize(); drawFrame(); } }
 }
 {
-  wire(); resize(); applyShow(); let e = 0; try { e = clamp(+(localStorage.getItem(SAVE + 'last') || 0) | 0, 0, 4); } catch (x) { /* first visit */ }
+  const came = moveIn(location.hash); wire(); resize(); applyShow(); let e = 0; try { e = clamp(+(localStorage.getItem(SAVE + 'last') || 0) | 0, 0, 4); } catch (x) { /* first visit */ }
   const h = WORLDS.findIndex(w => '#' + w.id === location.hash); if (h >= 0) e = h; if (innerWidth < 700) { cam.dist = cam.tdist = 46; } else { cam.dist = 44; }
-  const guest = /^#UE1/.test(location.hash) ? findPlan(decodeURIComponent(location.hash)) : null; if (guest) { guest.guest = { seed: guest.seed ?? textSeed(guest), name: guest.name || '', from: e }; enterWorld(guest.env, guest, true); } else enterWorld(e, null, true); firstCount(); $('loading').remove(); if (!window.__still) requestAnimationFrame(t => { last = t; loop(t); });
+  const guest = /^#UE1/.test(location.hash) ? findPlan(decodeURIComponent(location.hash)) : null; if (guest) { guest.guest = { seed: guest.seed ?? textSeed(guest), name: guest.name || '', from: e }; enterWorld(guest.env, guest, true); } else enterWorld(e, null, true); firstCount(); $('loading').remove(); if (came) toast(`${plural(came, 'estate')} came with you`, 'Unreal Estate has moved here. Open Load to see them.'); if (!window.__still) requestAnimationFrame(t => { last = t; loop(t); });
 }

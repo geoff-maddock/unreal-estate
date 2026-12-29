@@ -10,4 +10,4 @@ const seen = {}; for (const f of readdirSync(here + 'src').filter(f => f.endsWit
 const code = `const COVER_ART = ${JSON.stringify(art)};\n` + readdirSync(here + 'src').filter(f => f.endsWith('.js')).sort().map(f => `// ==== ${f}\n` + readFileSync(here + 'src/' + f, 'utf8')).join('\n');
 const safe = s => s.replace(/<\/script/gi, '<\\/script');
 const html = readFileSync(here + 'page.html', 'utf8').replace('<!--SCRIPTS-->', () => `<script>/* three.js r186, MIT licence, https://threejs.org */\n${safe(lib.outputFiles[0].text)}</script>\n<script>\n'use strict';\n${safe(code)}\n</script>`);
-const out = process.argv[2] || here + '../../public/games/unreal-estate.html'; writeFileSync(out, html); console.log(out, (html.length / 1024 | 0) + ' KB');
+const out = process.argv[2] || here + 'index.html'; writeFileSync(out, html); console.log(out, (html.length / 1024 | 0) + ' KB');

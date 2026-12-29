@@ -1,16 +1,34 @@
 # Unreal Estate
 
-A cozy building toy for places nobody should live: The Pit, Sprawl 2199,
-Xenobloom, The Wrong Side and Gamma Zone. It takes after town painters such as
+**Play it here:** https://geoff-maddock.github.io/unreal-estate/
+
+[![Unreal Estate: five slices of toy towns, beside lava, among neon towers, in purple mushroom houses, with outside stairs and in a dungeon among giant crystals](cover.jpg)](https://geoff-maddock.github.io/unreal-estate/)
+
+A cozy building toy for places nobody should live: The Pit, Sprawl 2199, Xenobloom,
+The Wrong Side and Gamma Zone. Pick a brush and paint, and the pieces join up by
+themselves into walls, roofs, bridges and courtyards. There is no way to lose. It is
+free, runs in the browser and has nothing to install.
+
+It takes after town painters such as
 [Altstadt](https://store.steampowered.com/app/5123730/Altstadt/), Townscaper and Tiny Glade.
 
+## Change it
+
     npm install
-    node build.mjs                                  # writes ../../public/games/unreal-estate.html
-    NODE_PATH=$(npm root -g) node tests/hands.cjs ../../public/games/unreal-estate.html /tmp
+    npm run build        # writes index.html
 
 `build.mjs` joins `src/*.js` in name order, adds a trimmed three.js, and writes one
-HTML file that opens from disk. There are no model or sound files.
-The only images are 16 mix covers in `art/`, which go on billboards and are put inside the HTML.
+HTML file, which also opens straight from disk. There are no model or sound files.
+The only images in it are 16 mix covers in `art/`, which go on billboards.
+
+`index.html` is the built game and the page people play, so build before you commit.
+Every push to `main` updates the page. This is the only copy: the portfolio and
+Basement Cable link here.
+
+Tests need Playwright:
+
+    NODE_PATH=$(npm root -g) node tests/hands.cjs "$PWD/index.html" /tmp
+    NODE_PATH=$(npm root -g) node tests/features.cjs "$PWD/index.html" saves,stats
 
 ## How the pieces work
 
@@ -111,6 +129,10 @@ To add a brush, push a row to `HOUSES` or `FLOORS`; plans store its number, so n
 A floor's number is one character in a plan, so `FLOORS` can hold 64; 60 are taken.
 `PROPS` works the same way (128 fit in a plan, 69 are taken). A floor with a `w` only shows in the tray in
 that world, or with that world's pieces in hand. A floor with a `tag` is noticed by its neighbours.
+
+The game lived at `geoffreymaddock.com/games/unreal-estate.html` until December 2026. A small page
+there sends people on, with what their browser had saved after `#move=` (base64 of JSON, about the
+same as the file of estates). `moveIn` in `13f-shelf.js` unpacks it.
 
 `tests/features.cjs <built html, absolute path> [groups]` checks each of these; the groups are the
 keys of `GROUPS`. Run a few groups at a time, side by side, to keep it quick.

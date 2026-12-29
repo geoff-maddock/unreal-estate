@@ -76,6 +76,25 @@ function savesIn(text) {
   const had = new Set(shelf().map(q => q.t)); let n = 0, bad = 0, full = false; for (const q of l.slice(0, SHELF_MAX)) { const p = q && typeof q.t === 'string' && readPlan(q.t); if (!p) { bad++; continue; } if (had.has(q.t)) continue; const seed = Number.isInteger(q.s) ? q.s & 4095 : textSeed(p); if (!shelve(p.env, q.t, seed, cleanTown(q.n || '') || nameFor(p.env, seed), miniPlan(p))) { full = true; break; } had.add(q.t); n++; }
   drawShelf(); if (!full) toast(n ? `${plural(n, 'estate')} added` : 'Nothing new in that file', bad ? `${plural(bad, 'entry', 'entries')} could not be read.` : n ? 'They are with the others now.' : 'You have them all already.');
 }
+/** The game used to live on another site, and a browser keeps each site's saves apart. The old page sends them along
+ *  after a # (see the README): estates, the ones being built, and what has been opened. Anyone could write such a link,
+ *  so nothing is taken as it comes, nothing here is replaced, and the same bundle is only unpacked once. */
+function moveIn(hash) {
+  const m = /^#move=([\w-]+)$/.exec(hash); if (!m) return 0; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ }
+  let j = null, h = 7; for (const c of m[1]) h = (h * 31 + c.charCodeAt(0)) >>> 0; if (kept('moved', 0) === h) return 0; try { j = JSON.parse(unb64(m[1])); } catch (e) { return 0; } if (!j || j.unrealEstate !== 1) return 0;
+  const list = v => Array.isArray(v) ? v.slice(0, 400) : [], had = new Map(shelf().map(q => [q.t, q.id])); let n = 0;
+  for (const q of list(j.estates).slice(0, SHELF_MAX + 5).reverse()) {
+    let p = null; try { p = q && typeof q.t === 'string' && readPlan(q.t); } catch (e) { /* not a plan */ } if (!p) continue; const seed = Number.isInteger(q.s) ? q.s & 4095 : textSeed(p); let id = had.get(q.t);
+    if (!id) { const e = shelve(p.env, q.t, seed, cleanTown(q.n || '') || nameFor(p.env, seed), miniPlan(p)); if (!e) break; id = e.id; had.set(q.t, id); n++; }
+    try { const k = SAVE + WORLDS[p.env].id; if (q.on && !localStorage.getItem(k)) { localStorage.setItem(k, q.t); towns[p.env] = { id, seed, mine: true }; keepTowns(); } } catch (e) { /* it is still on the shelf */ }
+  }
+  for (const k in life.n) { const v = j.n && j.n[k]; if (Number.isFinite(v)) life.n[k] = Math.max(life.n[k], Math.floor(clamp(v, 0, 1e6))); } if (Number.isFinite(j.mins)) life.mins = Math.max(life.mins, clamp(j.mins, 0, 1e5));
+  for (const id of list(j.open)) if (LOCKED.some(k => k.id === id) && !life.open.includes(id)) life.open.push(id); keepLife();
+  for (const i of list(j.secrets)) if (Number.isInteger(i) && SECRETS[i]) earned.add(i); keep('secrets', [...earned]);
+  for (const o of list(j.found)) if (typeof o === 'string' && ODDN[+o[0]] && Object.hasOwn(ODDN[+o[0]], o.slice(1))) found.add(o); keep('found', [...found]);
+  try { if (localStorage.getItem(SAVE + 'last') === null && WORLDS[j.last]) localStorage.setItem(SAVE + 'last', String(j.last | 0)); } catch (e) { /* fine */ }
+  keep('moved', h); return n;
+}
 function wireSaves() {
   $('savebtn').onclick = saveEstate; $('loadbtn').onclick = openEstates; $('sh-worlds').onclick = e => { const b = e.target.closest('[data-w]'); if (b) { shelfOf = +b.dataset.w; drawShelf(); } }; $('sh-out').onclick = savesOut; $('sh-in').onclick = () => $('sh-file').click();
   $('sh-file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 8e6) return toast('That file is too big'); savesIn(await f.text()); }; drawSave();
