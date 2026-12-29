@@ -124,6 +124,7 @@ Tests need Playwright:
 | `13r-planner-sheet.js` | the Plan a whole town sheet, and `sketchTown`, which draws any plan as a small tilted sketch |
 | `13s-asks.js` | residents' requests (`ASKS`: when one makes sense, when it is done, which tool does it), favours and what they open |
 | `13t-lapse.js` | the time-lapse: `shootFrame` keeps what each change did (IndexedDB), `seekLapse` goes to any moment, and it records to a video |
+| `13u-intro.js` | the intro: a tour of the worlds (`TOUR`), then a first plot in seven steps (`LESSON`), on a visit so nothing saved is touched. It opens once for someone new; `#intro` after the address opens it any time |
 
 To add a brush, push a row to `HOUSES` or `FLOORS`; plans store its number, so never reorder them.
 A floor's number is one character in a plan, so `FLOORS` can hold 64; 60 are taken.
